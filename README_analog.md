@@ -548,7 +548,7 @@ the tile could fail and names the check or the number that covers each.
 | The time constants are known | growth of the balanced latch on the cut-out, with two extractions and two separately written benches | tau of each master latch to 0.1 % for a given extraction; the extractions differ by about 5 % | which extraction is nearer the silicon; the model near the balance point |
 | The tile is electrically sound | `verification/physical/`: supply current per cell, resistive drop, current density, latch-up distances, coupling | margins against the manual's limits | the supply outside the tile; substrate noise; trigger current of latch-up |
 | The count measures tau | count model on clocked captures of the cut-out (`verification/independent/`, Section 8; `verification/physical/SIMULATIONS.md`) | where ln K is straight and what slope it has in simulation | the result on silicon |
-| The tile is accepted by Tiny Tapeout | precheck in the `gds` workflow on the pushed commit. For e449093 it passed, and Tiny Tapeout merged the revision into the shuttle on 26 Nov (pull request 65); the layout of 26 Nov is submitted in the same way after its push | file formats, pins, layers, rule decks | that the pull request is merged before the shuttle closes |
+| The tile is accepted by Tiny Tapeout | precheck in the `gds` workflow on the pushed commit. For 02c3891, the layout of 26 Nov, it passed, and Tiny Tapeout merged the revision into the shuttle on 27 Nov (pull request 74), in place of e449093 (pull request 65, 26 Nov) | file formats, pins, layers, rule decks | that the chip is made from the revision the shuttle records |
 
 **The method behind the timing and tau numbers.** The whole tile takes many minutes per trial to simulate, so the
 benches run on a cut-out: the front end and the bank taken from the extracted netlist with every wire capacitance,
@@ -588,9 +588,13 @@ assumptions. The order of work at the bench is therefore from checks that need n
   for that of ecetesla0, for 06823df and for the revised layout
   (`verification/bank/layout/lvs_report_mct_as_nfet_06v0.txt`). The command is in
   `verification/independent/README.md`, Section 2; it has not been run on ecetesla0 itself.
-- **Tiny Tapeout.** The precheck on GitHub passed for commit e449093 (`gds` workflow run 45730953549: KLayout
-  rule deck 0 violations, antenna 0). The commit was submitted on 25 Nov 2026 as a new revision of project 6616,
-  which opened pull request 65 on `TinyTapeout/tinytapeout-gf-26c`. Tiny Tapeout merged it on 26 Nov 2026 at 09:23 UTC: since then the shuttle's record of the project, `projects/tt_um_metastability_characterizer/commit_id.json`, names commit e449093 (before, 22956c2, the layout with the old controller). The layout of 26 Nov takes the same steps after its push: the `gds` workflow must pass on the pushed commit, the commit is then submitted in the Tiny Tapeout app as a new revision of project 6616, and Tiny Tapeout merges it. Until then the chip that would be made is e449093; it differs from the present layout only in the driver of the bank's capture edge.
+- **Tiny Tapeout.** The shuttle holds commit 02c3891, the layout of 26 Nov 2026. The precheck on GitHub passed
+  for it (`gds` workflow run 45834998571: KLayout rule deck 0 violations, antenna 0). It was submitted as a new
+  revision of project 6616, which opened pull request 74 on `TinyTapeout/tinytapeout-gf-26c`. Tiny Tapeout
+  merged it on 27 Nov 2026 at 09:06 UTC: since then the shuttle's record of the project,
+  `projects/tt_um_metastability_characterizer/commit_id.json`, names commit 02c3891. The revisions before it
+  were e449093 (pull request 65, merged 26 Nov 2026 at 09:23 UTC; the bank with the weaker driver of its
+  capture edge) and 22956c2 (the layout with the old controller).
 - **Wiring on the latch nodes.** If tau nearer the schematic's is wanted, `mq` and `mqb` of each NAND
   flip-flop need a direct connection between neighbouring cells instead of a channel track. The router has
   no such case.
