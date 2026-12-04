@@ -130,14 +130,17 @@ the delay line, one row for each NAND flip-flop, nine controller rows, and the p
 `tools/route_gen.py` routes them in the channels between the rows: Metal2 up from each pin, Metal3 along
 the channel, Metal4 between channels and to the tile pins (175 nets, 11.6 mm of wire, 95 Metal3 tracks,
 45 Metal4 columns between channels). `tools/chip_gds.py` writes the GDS, the LEF and `layout_plan.json`. The
-cells take x = 150 to 316 um and y = 199 to 324 um of the 346.64 x 325.36 um tile; the rest is empty.
+cells take x = 150 to 316 um and y = 199 to 324 um of the 346.64 x 325.36 um tile; the rest is empty. The bank,
+added on 25 Nov 2026 ("Bank of faster flip-flops" below), adds four rows underneath: in the submitted GDS the cell
+instances span x = 149.65 to 316.83 um and y = 168.05 to 312.83 um.
 
-![The whole tile: pins along the top edge, the pin drivers and nine controller rows under them, the three NAND flip-flops, and the front-end row with the delay line](layout/renders/tile.png)
+![The submitted tile (commit 02c3891) as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1 and the delay line, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
 
-`layout/renders/` has this picture and four close-ups with the cells named, drawn by `tools/render_layout.py`:
-the front-end row (`frontend_row.png`), the delay line with the four transistors of its current-starved
-stage marked (`delay_line.png`), the baseline NAND flip-flop (`dut_row.png`) and the start of the first
-controller row (`controller_row.png`).
+`docs/figs/` holds pictures of the submitted layout and graphs of the main simulation results, each made by the
+tool named in `docs/figs/README.md`: Tiny Tapeout's own render (tt-support-tools 21568ef, as in the `gds`
+workflow), KLayout views in the PDK's layer colours, a Magic screenshot, and gnuplot graphs of ngspice results. The
+pictures in `layout/renders/` were drawn by `tools/render_layout.py` before the bank was added; they name the cells
+of the front end, the delay line, DUT2 and the first controller row, and do not show the bank.
 
 To open it in Magic or in KLayout:
 
@@ -548,7 +551,7 @@ the tile could fail and names the check or the number that covers each.
 | The time constants are known | growth of the balanced latch on the cut-out, with two extractions and two separately written benches | tau of each master latch to 0.1 % for a given extraction; the extractions differ by about 5 % | which extraction is nearer the silicon; the model near the balance point |
 | The tile is electrically sound | `verification/physical/`: supply current per cell, resistive drop, current density, latch-up distances, coupling | margins against the manual's limits | the supply outside the tile; substrate noise; trigger current of latch-up |
 | The count measures tau | count model on clocked captures of the cut-out (`verification/independent/`, Section 8; `verification/physical/SIMULATIONS.md`) | where ln K is straight and what slope it has in simulation | the result on silicon |
-| The tile is accepted by Tiny Tapeout | precheck in the `gds` workflow on the pushed commit. For e449093 it passed, and Tiny Tapeout merged the revision into the shuttle on 26 Nov (pull request 65); the layout of 26 Nov is submitted in the same way after its push | file formats, pins, layers, rule decks | that the pull request is merged before the shuttle closes |
+| The tile is accepted by Tiny Tapeout | precheck in the `gds` workflow on the pushed commit. For the layout of 26 Nov (commit 02c3891, run 45834998571) it passed with 0 violations in the KLayout rule deck and in the antenna deck; the commit was submitted as pull request 74 on `TinyTapeout/tinytapeout-gf-26c`, and the shuttle's record of the project names it | file formats, pins, layers, rule decks | anything electrical |
 
 **The method behind the timing and tau numbers.** The whole tile takes many minutes per trial to simulate, so the
 benches run on a cut-out: the front end and the bank taken from the extracted netlist with every wire capacitance,
@@ -588,9 +591,14 @@ assumptions. The order of work at the bench is therefore from checks that need n
   for that of ecetesla0, for 06823df and for the revised layout
   (`verification/bank/layout/lvs_report_mct_as_nfet_06v0.txt`). The command is in
   `verification/independent/README.md`, Section 2; it has not been run on ecetesla0 itself.
-- **Tiny Tapeout.** The precheck on GitHub passed for commit e449093 (`gds` workflow run 45730953549: KLayout
-  rule deck 0 violations, antenna 0). The commit was submitted on 25 Nov 2026 as a new revision of project 6616,
-  which opened pull request 65 on `TinyTapeout/tinytapeout-gf-26c`. Tiny Tapeout merged it on 26 Nov 2026 at 09:23 UTC: since then the shuttle's record of the project, `projects/tt_um_metastability_characterizer/commit_id.json`, names commit e449093 (before, 22956c2, the layout with the old controller). The layout of 26 Nov takes the same steps after its push: the `gds` workflow must pass on the pushed commit, the commit is then submitted in the Tiny Tapeout app as a new revision of project 6616, and Tiny Tapeout merges it. Until then the chip that would be made is e449093; it differs from the present layout only in the driver of the bank's capture edge.
+- **Tiny Tapeout.** Submitted: the layout of 26 Nov, commit 02c3891 (GDS SHA-1
+  `b4e58624e51f5181f5d6e8b6fd023a27071e351e`). Its `gds` workflow (run 45834998571) passed the precheck with 0
+  violations in the KLayout rule deck and in the antenna deck. It was submitted in the Tiny Tapeout app as a new
+  revision of project 6616 (pull request 74 on `TinyTapeout/tinytapeout-gf-26c`), and on 29 Nov 2026 the
+  shuttle's record of the project, `projects/tt_um_metastability_characterizer/commit_id.json`, names 02c3891.
+  The earlier revisions were 22956c2 (pull request 52, the old controller) and e449093 (pull request 65, the bank
+  with its first capture driver). Commits after 02c3891 change only the documentation and leave the GDS as it is.
+  The shuttle closes on 7 Dec 2026 at 20:00 UTC.
 - **Wiring on the latch nodes.** If tau nearer the schematic's is wanted, `mq` and `mqb` of each NAND
   flip-flop need a direct connection between neighbouring cells instead of a channel track. The router has
   no such case.

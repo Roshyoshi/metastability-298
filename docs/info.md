@@ -14,8 +14,8 @@ under test:
 | 3 | NAND flip-flop, keeper doubled |
 | 4 | NAND flip-flop, forward gate doubled |
 
-A bank of three more flip-flops, two of them faster designs, was added in
-December 2026 and is read by the same controller. It is described under "Bank of faster flip-flops" below.
+A bank of three more flip-flops, two of them faster designs, was added on
+25 November 2026 and is read by the same controller. It is described under "Bank of faster flip-flops" below.
 
 A 4:1 selector picks one output. An early observer samples it a short delay
 *d* after capture, and the controller samples it again at 50 ns and 100 ns,
@@ -70,11 +70,11 @@ changed. The floors in continuous operation (8.3.573, 25 °C):
 | DUT4 | 1.77 ns | 2.39 ns |
 
 Above its floor K falls with *d*, slowly at first. For DUT2 the straight part
-of ln(K) was computed before the bank was added, when the falling-data floor
-was 2.38 ns: it begins near *d* = 3.4 ns (`ua[0]` near 1.14 V), about 1 ns
-above that floor, and its slope is that of the selected output:
-130 ps over 3.4 to 4.0 ns and 137 ps over 4.4 to 5.4 ns, 0.91 to 0.96 of the
-latch's τ (8.3.573). The other three flip-flops were not computed this way.
+of ln(K) begins at *d* = 3.21 ns (`ua[0]` near 1.17 V), 0.95 ns above the
+falling-data floor, and its slope is that of the selected output: 129 ps over
+3.21 to 3.81 ns and 135 ps over 4.21 to 5.21 ns, 0.91 and 0.95 of the latch's
+τ (8.3.573, computed on the layout with the bank). The other three flip-flops
+were not computed this way.
 
 *d* also moves with process, supply and temperature: at `ua[0]` = 1.3 V it is
 1.5 ns at the fast corner (3.6 V, −40 °C) and 4.5 ns at the slow one (3.0 V,
@@ -128,9 +128,10 @@ and temperature:
 Then measure with the square wave on `data_in`, for several `ua[0]` values
 and each flip-flop, and fit ln(K) against *d*. Use only settings in the
 straight part, which begins about 1 ns above the falling-data floor (DUT2: *d*
-above about 3.4 ns, `ua[0]` below about 1.14 V, 8.3.573). There a block holds
-about one event or fewer: for DUT2 the simulation gives 0.33 events per block
-for each MHz of data frequency at *d* = 3.5 ns and 0.0072 at 4.0 ns (8.3.573).
+above about 3.2 ns, `ua[0]` below about 1.17 V, 8.3.573). There a block holds
+about one event or fewer: for DUT2 the simulation gives 0.47 events per block
+for each MHz of data frequency at *d* = 3.3 ns, 0.098 at 3.5 ns and 0.0047 at
+3.9 ns (8.3.573).
 Sum K over many blocks at each setting (100 events give about 10 % on that
 point) and fit the sums. The four flip-flops share one delay line, so ratios
 of τ do not depend on the delay calibration.
@@ -151,7 +152,7 @@ same controller and counter as the four above:
 | --- | --- | --- | --- | --- |
 | N1 | NAND flip-flop of 3.3 V library cells (`gf180mcu_as_sc_mcu7t3v3`), forward and keeper gates of strength 4 | 41.5 ps | 65.6 ps | 29.3 ps |
 | N2 | jamb-latch flip-flop drawn from 3.3 V transistors | 29.6 ps | 48.1 ps | 20.3 ps |
-| N3 | copy of DUT3 | 119.4 ps | 227.0 ps | 72.3 ps |
+| N3 | copy of DUT3 | 119.3 ps | 226.8 ps | 72.3 ps |
 
 τ is that of the master latch, simulated on the extracted layout (8.3.573):
 typical corner at 3.3 V and 27 °C, slow corner at 3.0 V and 125 °C, fast
@@ -228,11 +229,13 @@ sample through two 2:1 multiplexers, so the net of the selected output is
 shorter (7.1 fF of wire in place of 10.6 fF) and the new value reaches the
 early observer about 0.1 ns sooner. The floors in the tables above are those
 of the revised layout. τ of DUT2, DUT3 and DUT4 is unchanged to 0.001 ps, and
-*d* is 1.7 to 1.9 ps longer at every setting. The row of *d* for Magic 8.3.703,
-the arrival times of 1.7 to 2.4 ns, the start of the straight part near
-3.4 ns and the events per block at 3.5 and 4.0 ns were computed before the
-bank was added and were not repeated; the last three are expected to move
-down in *d* by about 0.1 ns with the floors.
+*d* is 1.7 to 1.9 ps longer at every setting. The row of *d* for Magic 8.3.703
+was computed before the bank was added; repeated on the revised layout at 1.0,
+1.8 and 3.0 V it agrees to the printed digits. The arrival times of 1.7 to
+2.4 ns were not repeated and are expected to move down by about 0.1 ns with
+the floors. The start of the straight part of ln(K) for DUT2 and its events
+per block were computed again on the revised layout: those are the values
+above.
 
 ## Supply current and physical checks
 

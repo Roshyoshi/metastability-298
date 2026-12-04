@@ -119,6 +119,11 @@ if schematic:
                 L += [f"Cmq_{c} x{c}.mq 0 0.25f", f"Cmqb_{c} x{c}.mqb 0 0.25f", f"Cmut_{c} x{c}.mq x{c}.mqb 0.05f"]
 else:
     ffs = flip_flops(subs)
+    # Since the bank (25 Nov 2026) the tile holds a second keeper flip-flop, N3, with its own data net.
+    # DUT2, DUT3 and DUT4 share one data net: keep the flip-flops on the data net of the baseline.
+    dbase = [n["d"] for k, c, n in ffs if k == "base"]
+    if dbase:
+        ffs = [f for f in ffs if f[2]["d"] == dbase[0]]
     if sorted(k for k, _, _ in ffs) != sorted(SCHEMATIC):
         raise SystemExit(f"expected one flip-flop of each kind in {A.net}, found {[k for k, _, _ in ffs]}")
     for kind, cells, nets in ffs:
