@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KLayout pictures of the submitted tile in the PDK's layer colours (docs/figs/klayout_*.png).
+"""KLayout pictures of the tile in the PDK's layer colours (docs/figs/klayout_*.png).
 usage: python3 docs/figs/src/klayout_views.py <gds> <PDK_ROOT>/gf180mcuD/libs.tech/klayout/tech/gf180mcu.lyp <out folder>
 Needs the KLayout Python module (pip install klayout; 0.30.14 was used). The views are rendered by KLayout's own
 LayoutView, as the KLayout window shows them; the tile boundary layer (0/0) is hidden. Close-ups are in um."""
@@ -8,14 +8,16 @@ import klayout.db as db, klayout.lay as lay
 gds, lyp, out = sys.argv[1:4]
 plan = json.load(open(os.path.join(os.path.dirname(os.path.abspath(gds)), "..", "layout", "layout_plan.json")))
 rows = {r["name"]: r for r in plan["rows"]}
-xd = next(x for x, cell, inst in rows["F1"]["cells"] if cell == "meta_dly_cs")
+xo = next(x for x, cell, inst in rows["F1"]["cells"] if inst == "obs0")      # obs0, obs1, then the early observer
+xe = next(x for x, cell, inst in rows["F1"]["cells"] if inst == "early_observer")
 VIEWS = {
     "tile": (0, 0, 346.64, 325.36),
     "cells": (146, 160, 338, 327),
     "frontend_and_duts": (184, 197, 312, 233),
     "three_nand_flipflops": (272, 208.5, 310, 232),
     "dut2_baseline": (278, 209.6, 308.5, 216.4),
-    "delay_line": (xd - 2, rows["F1"]["y"] - 1.5, xd + 16, rows["F1"]["y"] + 5.5),
+    "early_observer_buffers": (xo - 1.5, rows["F1"]["y"] - 1.5, xe + 17.5, rows["F1"]["y"] + 5.5),
+    "ua0_stub": (321.3, 0, 333.3, 6),                # the reserved analog pin ua[0] and its Metal4 stub
     "bank": (230, 165, 322, 199.5),
     "n2_jamb_latch": (232.5, 167.3, 265.5, 173.6),
     "n1_nand_3v3": (263.3, 167.3, 293.5, 173.6),

@@ -4,7 +4,7 @@ Measures flip-flop metastability resolution on GF180 silicon across four flip-fl
 
 On the shuttle: the layout of 26 Nov 2026, GDS SHA-1 `b4e58624e51f5181f5d6e8b6fd023a27071e351e`, submitted as commit 02c3891. The layout of 5 Dec 2026 (early edge from `ui[5]`, delay line removed; GDS SHA-1 `23e4dbe53bd4115f1c500f7d207293e56820c1c6`) is not on the shuttle unless it is submitted as a new revision before 7 Dec 2026 20:00 UTC. 3D view of the layout of the `main` branch: [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=gf180mcuD&model=https%3A%2F%2Froshyoshi.github.io%2Fmetastability-298%2F%2Ftinytapeout.oas).
 
-![The submitted tile as Tiny Tapeout renders it, cropped to the cells](docs/figs/tile_tinytapeout_render_cells.png)
+![The tile of 5 Dec 2026 as Tiny Tapeout renders it, cropped to the cells](docs/figs/tile_tinytapeout_render_cells.png)
 
 | Folder | Contents |
 |---|---|
@@ -14,7 +14,7 @@ On the shuttle: the layout of 26 Nov 2026, GDS SHA-1 `b4e58624e51f5181f5d6e8b6fd
 | `layout/` | LVS reference and simulation netlists, and the scripts that run DRC, LVS, extraction and the simulations (`run_layout.sh`, `run_postlayout.sh`) |
 | `tools/`, `netlist/`, `README_analog.md` | TT verification: the Python generators for the netlist, schematics and layout, and how the layout was checked |
 | `verification/` | Sign-off logs (Nov 17 2026): KLayout DRC and antenna clean, Magic DRC clean, Netgen LVS match, pre/post-layout tile simulation, block simulations. `verification/independent/`: a second check of that layout (Nov 22 and 23 2026) with two versions of Magic. `verification/bank/`: the checks and simulations of the revised layout with the bank (Nov 25 2026). `verification/physical/`: the physical-design audit and the simulations of Nov 26 2026. `verification/bank_driver/`: the change of the bank's capture driver and the checks of the submitted layout (Nov 26 2026). `verification/early_clock/`: the tile without the analog delay line, its early observer clocked from `ui[5]` (Dec 5 2026). `verification/FAILURE_SPACE.md`: the ways the tile could fail and the check that covers each |
-| `docs/figs/` | Pictures of the layout submitted on 26 Nov 2026 (Tiny Tapeout render, KLayout, Magic) and graphs of the main simulation results; `docs/figs/README.md` says how each was made. They show the tile with the analog delay line, removed on 5 Dec 2026 |
+| `docs/figs/` | Pictures of the layout of 5 Dec 2026 (Tiny Tapeout render, KLayout, Magic) and graphs of the main simulation results; `docs/figs/README.md` says how each was made |
 | `host/` | Measurement programs for the demo board and the fit of tau (not yet run on hardware) |
 
 Schematics on ecetesla0: `cd xschem && bash setup.sh` once, then `bash view.sh F04` to open a sheet.

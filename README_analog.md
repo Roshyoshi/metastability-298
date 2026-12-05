@@ -137,17 +137,16 @@ instances span x = 149.65 to 316.83 um and y = 168.05 to 312.83 um.
 
 ![The whole tile of 5 Dec 2026: pins along the top edge, the pin drivers and nine controller rows under them, the three NAND flip-flops, the front-end row, and the wires of the bank below it](layout/renders/tile.png)
 
-![The tile submitted on 26 Nov 2026 (commit 02c3891) as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1 and the delay line, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
+![The tile of 5 Dec 2026 as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1, the selector, the early observer with its two buffers from `ui_in[5]` and the capture driver, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
 
 `layout/renders/` has the first picture and three close-ups with the cells named, drawn by `tools/render_layout.py`:
 the front-end row (`frontend_row.png`), the baseline NAND flip-flop (`dut_row.png`) and the start of the first
 controller row (`controller_row.png`). The pictures were drawn again on 5 Dec 2026; they do not draw the cells of
 the bank, only its wires. The picture of the delay line was removed with it.
 
-`docs/figs/` holds pictures of the layout submitted on 26 Nov 2026, with the delay line, and graphs of the main
-simulation results for it, each made by the tool named in `docs/figs/README.md`: Tiny Tapeout's own render
-(tt-support-tools 21568ef, as in the `gds` workflow), KLayout views in the PDK's layer colours, a Magic screenshot,
-and gnuplot graphs of ngspice results. They were not drawn again for the layout of 5 Dec 2026.
+`docs/figs/` holds pictures of the layout of 5 Dec 2026 and graphs of the main simulation results for it, each made
+by the tool named in `docs/figs/README.md`: Tiny Tapeout's own render (tt-support-tools 53ac72e), KLayout views in
+the PDK's layer colours, Magic screenshots, and gnuplot graphs of ngspice results.
 
 To open it in Magic or in KLayout:
 
