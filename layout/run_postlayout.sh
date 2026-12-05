@@ -3,12 +3,13 @@
 # schematic netlist. Run layout/run_layout.sh first: it writes the extracted netlist. About an hour
 # with 32 processor threads.
 #
-#   corners   the controller's timing over eight count pulses with ui_in[6] toggling and ua[0] = 1.3 V:
+#   corners   the controller's timing over eight count pulses with ui_in[6] toggling and the early edge on
+#             ui_in[5] t = 12 ns after the clock edge that makes the capture edge (late at every corner):
 #             typical 3.3 V 27 C, slow 3.0 V at -40 C and at 125 C, fast 3.6 V at -40 C
-#   delay     d against ua[0], 1.0 V to 3.3 V
+#   delay     d against t, 2.0 to 8.0 ns
 #   arrival   when each flip-flop's new value reaches the early observer
-#   events    ua[0] = 3.3 V, the shortest d: the early reading is the old value, so every trial counts;
-#             and slow 3.0 V 125 C with ua[0] = 1.1 V, where d is long enough and no trial may count
+#   events    t = 2.0 ns, d shorter than the arrival: the early reading is the old value, so every trial
+#             counts; and slow 3.0 V 125 C with t = 14 ns, where d is long enough and no trial may count
 #   tau       the regeneration time constant of the three NAND flip-flops, at the four corners
 #
 # usage: bash layout/run_postlayout.sh [results folder]      (default: build/layout, as run_layout.sh)
@@ -40,18 +41,18 @@ CORNERS="tt_3v3_27c:typical:3.3:27 ss_3v0_m40c:ss:3.0:-40 ss_3v0_125c:ss:3.0:125
 for w in post pre; do          # the long runs first
   for c in $CORNERS; do
     IFS=: read -r name corner vdd temp <<< "$c"
-    bench ${w}_$name $w --counts 8 --data toggle --ua0 1.3 --corner $corner --vdd $vdd --temp $temp
+    bench ${w}_$name $w --counts 8 --data toggle --obs 12 --corner $corner --vdd $vdd --temp $temp
   done
 done
 for w in post pre; do
-  for v in 1.0 1.1 1.2 1.3 1.4 1.5 1.8 2.4 3.0 3.3; do
-    bench ${w}_ua0_${v/./v} $w --counts 0 --data toggle --ua0 $v
+  for t in 2.0 3.0 4.0 5.0 6.0 7.0 8.0; do
+    bench ${w}_obs_${t/./p} $w --counts 0 --data toggle --obs $t
   done
   for k in 1 3 4; do           # flip-flop 2 is the one the delay runs use
-    bench ${w}_dut$k $w --counts 0 --data toggle --dut $k
+    bench ${w}_dut$k $w --counts 0 --data toggle --dut $k --obs 6.0
   done
-  bench ${w}_events_3v3 $w --counts 4 --data toggle --ua0 3.3
-  bench ${w}_events_1v1_ss_3v0_125c $w --counts 4 --data toggle --ua0 1.1 --corner ss --vdd 3.0 --temp 125
+  bench ${w}_events_obs2p0 $w --counts 4 --data toggle --obs 2.0
+  bench ${w}_events_obs14p0_ss_3v0_125c $w --counts 4 --data toggle --obs 14 --corner ss --vdd 3.0 --temp 125
 done
 for c in $CORNERS; do          # the schematic with its wiring estimates, as xschem/benches/tb_tau
   IFS=: read -r name corner vdd temp <<< "$c"

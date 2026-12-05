@@ -3,9 +3,10 @@
 usage: postlayout_tables.py <results_postlayout.txt>
 
 Every run has a tag: pre_ (schematic netlist) or post_ (netlist extracted from the layout), then what the run
-was: a corner (tt_3v3_27c, ss_3v0_m40c, ss_3v0_125c, ff_3v6_m40c), a delay setting (ua0_1v8), a flip-flop
-(dut3) or the event check (events_3v3). The tau benches are tau_pre_<corner> and tau_post_<corner>; an event check at another corner is
-events_1v1_ss_3v0_125c."""
+was: a corner (tt_3v3_27c, ss_3v0_m40c, ss_3v0_125c, ff_3v6_m40c), a setting of the early edge on ui_in[5]
+(obs_6p0: 6.0 ns after the clock edge that makes the capture edge), a flip-flop (dut3) or the event check
+(events_obs2p0). The tau benches are tau_pre_<corner> and tau_post_<corner>; an event check at another corner is
+events_obs14p0_ss_3v0_125c."""
 import sys
 from collections import defaultdict
 
@@ -41,21 +42,30 @@ def d_ns(tag):
     """d: capture edge at the flip-flops under test to the early-sample clock, captures 2 and 3."""
     return mean([val(tag, f"d_trial{k}_ps", 1e-3) for k in (2, 3)])
 
+def monitor_minus_d(tag):
+    """Delay between the monitor pins uio[4] and uio[5] less d, captures 2 and 3 (ns)."""
+    m = [val(tag, f"monitor_delay_ps_trial{k}", 1e-3) for k in (2, 3)]
+    d = [val(tag, f"d_trial{k}_ps", 1e-3) for k in (2, 3)]
+    return mean([a - b for a, b in zip(m, d) if a is not None and b is not None])
+
 W = (("pre", "schematic"), ("post", "layout"))
 out = []
 
-# ---- d against ua[0]
-volts = sorted({t.split("_ua0_")[1] for t in R if "_ua0_" in t}, key=lambda v: float(v.replace("v", ".")))
-if volts:
-    rows = [[v.replace("v", ".") + " V"] + [fmt(d_ns(f"{w}_ua0_{v}")) for w, _ in W] for v in volts]
-    out += ["Delay *d* against `ua[0]`, typical corner, 3.3 V, 27 C (ns). *d* is from the capture edge at the "
-            "flip-flops under test to the early-sample clock at the early observer.", "",
-            table(["`ua[0]`"] + [f"*d*, {n}" for _, n in W], rows), ""]
+# ---- d against the early edge on ui_in[5]
+obs = sorted({t.split("_obs_")[1] for t in R if "_obs_" in t}, key=lambda v: float(v.replace("p", ".")))
+if obs:
+    rows = [[v.replace("p", ".") + " ns"] + [fmt(d_ns(f"{w}_obs_{v}")) for w, _ in W] +
+            [fmt(monitor_minus_d(f"{w}_obs_{v}")) for w, _ in W] for v in obs]
+    out += ["Delay *d* against *t*, the time of the `ui_in[5]` edge after the clock edge that makes the capture edge, "
+            "typical corner, 3.3 V, 27 C (ns). *d* is from the capture edge at the flip-flops under test to the "
+            "early-sample clock at the early observer; *M* is the delay between the monitor pins `uio[4]` and "
+            "`uio[5]`.", "",
+            table(["*t*"] + [f"*d*, {n}" for _, n in W] + [f"*M* - *d*, {n}" for _, n in W], rows), ""]
 
 # ---- arrival of the new value at the early observer
 duts = {1: "library `dffq_1`", 2: "NAND, baseline", 3: "NAND, keeper doubled", 4: "NAND, forward gate doubled"}
 def arrival_tag(w, k):
-    return f"{w}_ua0_1v8" if k == 2 else f"{w}_dut{k}"
+    return f"{w}_obs_6p0" if k == 2 else f"{w}_dut{k}"
 if any(arrival_tag(w, k) in R for w, _ in W for k in duts):
     rows = [[f"DUT{k}: {duts[k]}"] + [fmt(val(arrival_tag(w, k), f"q_arrives_{e}_ps", 1e-3))
                                       for w, _ in W for e in ("rising", "falling")] for k in duts]
@@ -99,10 +109,11 @@ measures = [
     ("counter stage, output rising, the slower of `n[2]` and `n[3]` (ns)", lambda t: slowest([val(t, "stage_n1_fall_to_n2_rise_ps", 1e-3), val(t, "stage_n2_fall_to_n3_rise_ps", 1e-3)]), 2),
     ("counter stage, output falling (ns)", lambda t: val(t, "stage_n1_fall_to_n2_fall_ps", 1e-3), 2),
     ("last count settled after `b` rises: the steps above and 15 more stages (ns)", settle, 1),
-    ("*d* at this `ua[0]` (ns)", d_ns, 2),
+    ("*d* at this *t* (ns)", d_ns, 2),
     ("new value at the early observer, rising (ns)", lambda t: val(t, "q_arrives_rising_ps", 1e-3), 2),
     ("new value at the early observer, falling (ns)", lambda t: val(t, "q_arrives_falling_ps", 1e-3), 2),
     ("events counted after 8 count pulses", lambda t: val(t, "events"), 0),
+    ("average supply current while counting (uA)", lambda t: val(t, "supply_current_avg_uA"), 1),
     ("busy, done, fault (V)", None, 0),
 ]
 if corners:
@@ -118,7 +129,7 @@ if corners:
                 else:
                     cells.append(fmt(f(t), digits))
         rows.append([name] + cells)
-    out += ["Controller timing over eight count pulses, `ui_in[6]` toggling before every capture, `ua[0]` = 1.3 V.",
+    out += ["Controller timing over eight count pulses, `ui_in[6]` toggling before every capture, *t* = 12 ns.",
             "", table(head, rows), ""]
 
 # ---- the event path: every trial an event with the shortest d, none with a long one
@@ -126,14 +137,14 @@ ev = [(w, n, t) for w, n in W for t in sorted(R) if t.startswith(f"{w}_events_")
 if ev:
     rows = []
     for w, n, t in ev:
-        volts, _, corner = t.split("_events_")[1].partition("_")
-        rows.append([n, dict(CORNERS).get(corner, "typical 3.3 V 27 C"), volts.replace("v", ".") + " V", fmt(d_ns(t)),
+        setting, _, corner = t.split("_events_")[1].partition("_")
+        rows.append([n, dict(CORNERS).get(corner, "typical 3.3 V 27 C"), setting.replace("obs", "").replace("p", ".") + " ns", fmt(d_ns(t)),
                      fmt(val(t, "q_arrives_rising_ps", 1e-3)), fmt(val(t, "q_arrives_falling_ps", 1e-3)),
                      fmt(val(t, "events"), 0), ", ".join(fmt(val(t, k + "_V"), 1) for k in ("busy", "done", "fault"))])
     out += ["Event path, four count pulses, `ui_in[6]` toggling before every capture. With *d* shorter than the "
             "arrival the early reading is the old value and every counted trial is an event; with *d* well beyond "
             "it no trial is.", "",
-            table(["Netlist", "Corner", "`ua[0]`", "*d* (ns)", "arrival, rising (ns)", "arrival, falling (ns)", "events",
+            table(["Netlist", "Corner", "*t*", "*d* (ns)", "arrival, rising (ns)", "arrival, falling (ns)", "events",
                    "busy, done, fault (V)"], rows), ""]
 
 failed = sorted(f"{t} {n}" for t in R for n, v in R[t].items() if v in ("not_measured", "not_found"))
