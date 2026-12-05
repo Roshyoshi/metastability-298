@@ -3,8 +3,7 @@
 
 layout/renders/
   tile.png            whole 1x2 tile: rows, channels, stripes, pins
-  frontend_row.png    row F1: monitors, data buffers, DUT1, selector, early observer, capture drivers, delay line
-  delay_line.png      the delay line at transistor level: MC, MN, MP, MCT, restorers, antenna cell
+  frontend_row.png    row F1: monitors, data buffers, DUT1, selector, early observer, capture drivers
   dut_row.png         row u_dut2: one NAND flip-flop (9 cells)
   controller_row.png  a stretch of controller row C1
 """
@@ -42,11 +41,8 @@ def load():
     P = CG.build()
     lib = gds.Library('r')
     for c in sorted({c for items in P['placed'] for x, c, i in items}):
-        if c == 'meta_dly_cs':
-            lib.add(LG.build_dly_cell())
-        else:
-            for n, cell in gds.read(LG.LP.cell_dir(c) / f'{LG.LIB}{c}.gds').cells.items():
-                lib.add(cell)
+        for n, cell in gds.read(LG.LP.cell_dir(c) / f'{LG.LIB}{c}.gds').cells.items():
+            lib.add(cell)
     cellpolys = {}
     def polys_of(name):
         if name not in cellpolys:
@@ -65,7 +61,7 @@ def draw(P, polys_of, window, path, title, labels=(), layers=None, figw=14, note
             w = LG.lef(c)['w']
             if x > x1 or x + w < x0:
                 continue
-            name = c if c == 'meta_dly_cs' else LG.LIB + c
+            name = LG.LIB + c
             for l, d, pts in polys_of(name):
                 by[(l, d)].append([(px + x, py + yb) for px, py in pts])
     for layer, rects in P['shapes'].r.items():
@@ -139,10 +135,10 @@ def main():
     labels = []
     for r, (name, cells) in enumerate(P['rows']):
         yb = P['yrow'][r]
-        what = {'F1': 'F1  front end + delay line', 'u_dut2': 'DUT2 baseline NAND flip-flop', 'u_dut3': 'DUT3 keeper x2',
+        what = {'F1': 'F1  front end', 'u_dut2': 'DUT2 baseline NAND flip-flop', 'u_dut3': 'DUT3 keeper x2',
                 'u_dut4': 'DUT4 forward x2', 'P1': 'P1  pin drivers'}.get(name, f'{name}  controller')
         labels.append((P['placed'][r][0][0] - 1.5, yb + 1.96, what, {'ha': 'right', 'size': 6.5, 'box': False, 'color': '#cfd8dc'}))
-    labels += [(327.32, 8, 'ua[0]\n(delay control)', {'size': 7}), (190, 327.0, 'digital pins (Metal4, top edge)', {'size': 7, 'box': False}),
+    labels += [(190, 327.0, 'digital pins (Metal4, top edge)', {'size': 7, 'box': False}),
                (156, 2.5, 'VDPWR / VGND stripes (Metal4)', {'size': 7, 'ha': 'left'})]
     draw(P, polys_of, (-2, -2, LG.TILE_W + 2, LG.TILE_H + 4), OUT / 'tile.png',
          'tt_um_metastability_characterizer: the whole 1x2 tile (346.64 x 325.36 um, GF180MCU)', labels,
@@ -152,31 +148,10 @@ def main():
     # ---- front-end row
     r = rows['F1']; yb = P['yrow'][r]
     xs = [x for x, c, i in P['placed'][r] if i is not None]
-    draw(P, polys_of, (min(xs) - 2, yb - 3, max(xs) + 8, yb + LG.ROWH + 5.5), OUT / 'frontend_row.png',
-         'Row F1: clock monitors, data buffers, DUT1 (library flip-flop), selector, early observer, capture drivers, delay line',
+    xe = max(x + LG.lef(c)['w'] for x, c, i in P['placed'][r] if i is not None)
+    draw(P, polys_of, (min(xs) - 2, yb - 3, xe + 2, yb + LG.ROWH + 5.5), OUT / 'frontend_row.png',
+         'Row F1: clock monitors, data buffers, DUT1 (library flip-flop), selector, early observer, capture drivers',
          figw=18, cell_names='full')
-    # ---- delay line close-up
-    items = P['placed'][r]
-    k = next(k for k, (x, c, i) in enumerate(items) if c == 'meta_dly_cs')
-    xd = items[k][0]
-    xa = items[k - 1][0] if items[k - 1][1] == 'antenna' else xd
-    xe = items[k + 3][0] + LG.lef(items[k + 3][1])['w']
-    lab = [(xd + 1.26, yb + 0.52, 'MC\nstarving NMOS\n0.36/0.6', {'xytext': (xd + 0.9, yb - 1.6), 'size': 7}),
-           (xd + 2.6, yb + 0.75, 'MN\n0.82/0.6', {'xytext': (xd + 2.6, yb - 1.6), 'size': 7}),
-           (xd + 2.55, yb + 2.97, 'MP\n1.22/0.5', {'xytext': (xd + 2.55, yb + LG.ROWH + 1.6), 'size': 7}),
-           (xd + 4.98, yb + 0.75, 'MCT timing capacitor\nNMOS gate, 0.82/1.0', {'xytext': (xd + 5.0, yb - 1.6), 'size': 7}),
-           (xd + 3.11, yb + 1.95, 'slow', {'size': 7, 'xytext': (xd + 3.9, yb + LG.ROWH + 1.6)}),
-           (xd + 1.26, yb + 1.53, 'control\n(ua[0])', {'size': 7, 'xytext': (xd + 0.6, yb + LG.ROWH + 1.6)}),
-           (xd + 2.55, yb + 1.7, 'launch', {'size': 7, 'xytext': (xd + 1.9, yb + LG.ROWH + 1.0)})]
-    if xa != xd:
-        lab.append((xa + 0.3, yb + 1.8, 'antenna\ndiodes', {'size': 7, 'xytext': (xa - 0.6, yb - 1.6)}))
-    lab += [(items[k + 1][0] + 1.1, yb + 1.96, 'XR0', {'size': 7, 'box': True}),
-            (items[k + 2][0] + 1.4, yb + 1.96, 'XR1', {'size': 7}), (items[k + 3][0] + 1.4, yb + 1.96, 'XR2', {'size': 7})]
-    draw(P, polys_of, (xa - 1.5, yb - 2.6, xe + 1, yb + LG.ROWH + 2.6), OUT / 'delay_line.png',
-         'Delay line at transistor level: current-starved stage (custom cell meta_dly_cs) + three restoring inverters',
-         lab, layers={(21, 0), (22, 0), (30, 0), (33, 0), (34, 0), (35, 0), (36, 0)}, figw=14, cell_names=True,
-         notes=['Green = diffusion, red = poly; a transistor is where poly crosses diffusion (W = diffusion height, '
-                'L = poly width). White squares = contacts.'])
     # ---- one DUT row
     r = rows['u_dut2']; yb = P['yrow'][r]
     xs = [x for x, c, i in P['placed'][r] if i is not None]

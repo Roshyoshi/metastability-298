@@ -25,8 +25,6 @@ for name in ("F1", "u_dut2", "C1", "P1"):
     y = rows[name]["y"]
     xs = [x for x, cell, inst in rows[name]["cells"] if inst]
     VIEWS["row_" + name] = [min(xs) - 2, y - 4, min(max(xs) + 6, min(xs) + 60), y + 8]
-xd = next(x for x, cell, inst in rows["F1"]["cells"] if cell == "meta_dly_cs")
-VIEWS["delay_line"] = [xd - 2, rows["F1"]["y"] - 1.5, xd + 16, rows["F1"]["y"] + 5.5]
 
 os.makedirs(out, exist_ok=True)
 for name, (x1, y1, x2, y2) in VIEWS.items():
