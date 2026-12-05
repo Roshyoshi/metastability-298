@@ -14,8 +14,8 @@ under test:
 | 3 | NAND flip-flop, keeper doubled |
 | 4 | NAND flip-flop, forward gate doubled |
 
-A bank of three more flip-flops, two of them faster designs, was added on
-25 November 2026 and is read by the same controller. It is described under "Bank of faster flip-flops" below.
+A bank of three more flip-flops, two of them faster designs, is read by the
+same controller. It is described under "Bank of faster flip-flops" below.
 
 A 4:1 selector picks one output. An early observer samples it a short delay
 *d* after capture, and the controller samples it again at 50 ns and 100 ns,
@@ -23,13 +23,15 @@ when it has certainly settled. When the early sample disagrees with the late
 one, the flip-flop was still undecided at *d*, and that trial counts as an
 event.
 
-Each 200 ns trial has five steps. All but the early sample are timed by the
+The early observer is clocked from the pin `ui[5]`. The bench sends one rising
+edge per trial, a time *t* after the clock edge that makes the capture edge,
+and steps *t* off the chip. All other steps of a 200 ns trial are timed by the
 20 MHz clock:
 
 | Time | Step |
 | --- | --- |
 | 0 ns | capture |
-| *d* (about 1.3 to 4.5 ns, set by `ua[0]`) | early sample |
+| *d* = *t* − 1.40 ns (typical corner) | early sample, from the edge on `ui[5]` |
 | 50 ns | first late sample |
 | 100 ns | second late sample |
 | 150 ns | count |
@@ -40,63 +42,78 @@ if the two late samples ever disagreed, which means the reference itself had
 not settled.
 
 The fraction of trials still undecided at *d* falls as e^(−d/τ), so the slope
-of ln(K) against *d* is −1/τ. The analog voltage on `ua[0]` sets *d*.
+of ln(K) against *d* is −1/τ. *d* and *t* differ by a fixed delay, the path
+from the clock pin to the capture edge less the path from `ui[5]` to the early
+observer's clock, so the slope of ln(K) against *t* is the same. Only
+differences of *t* enter the fit: the delays of the pads, of the board and of
+the tile need not be known.
 
 Every electrical number on this page comes from circuit simulation of the
 extracted layout, at the typical corner, 3.3 V and 27 °C unless stated
-otherwise; no chip has been measured. The layout was extracted with two
-versions of Magic: 8.3.703, used for the sign-off run in `verification/layout/`,
-and 8.3.573, used for the second check in `verification/independent/`. They
-extract different capacitance from the wires to ground, and which of the two
-is nearer the silicon is not known, so each number names its extraction.
+otherwise; no chip has been measured. The layout of 5 December 2026 was
+extracted with Magic 8.3.703 (`verification/early_clock/` in the repository).
+Earlier layouts were also extracted with Magic 8.3.573, which gives more
+capacitance on the wires; which of the two is nearer the silicon is not known,
+so numbers taken from those runs name their extraction.
 
-| `ua[0]` | 1.0 V | 1.1 V | 1.2 V | 1.3 V | 1.4 V | 1.5 V | 1.8 V | 2.4 V | 3.0 V | 3.3 V |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| *d*, Magic 8.3.703 | 4.19 ns | 3.36 ns | 2.84 ns | 2.49 ns | 2.24 ns | 2.06 ns | 1.72 ns | 1.44 ns | 1.34 ns | 1.31 ns |
-| *d*, Magic 8.3.573 | 4.54 ns | 3.63 ns | 3.07 ns | 2.69 ns | 2.42 ns | 2.21 ns | 1.84 ns | 1.54 ns | 1.43 ns | 1.40 ns |
+*d* against *t* at the typical corner:
 
-The useful settings are the low ones. After a capture, the flip-flop's new
-value needs 1.7 to 2.4 ns to reach the early observer, depending on the
-flip-flop and on which way its output changes (8.3.703), and the observer
-needs it some time before its own clock. Below a floor of *d* the early sample
-still reads the old value, and K then counts every trial in which the output
-changed. The floors in continuous operation (8.3.573, 25 °C):
+| *t* | 2.0 ns | 3.0 ns | 4.0 ns | 5.0 ns | 6.0 ns | 7.0 ns | 8.0 ns |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| *d* | 0.60 ns | 1.60 ns | 2.60 ns | 3.60 ns | 4.60 ns | 5.60 ns | 6.60 ns |
+
+The useful settings are the high ones. After a capture, the flip-flop's new
+value needs 1.5 to 2.2 ns to reach the early observer, depending on the
+flip-flop and on which way its output changes, and the observer needs it some
+time before its own clock. Below a floor of *d* the early sample still reads
+the old value, and K then counts every trial in which the output changed. The
+floors in continuous operation:
 
 | Flip-flop | Floor, rising data | Floor, falling data |
 | --- | --- | --- |
-| DUT1 | 2.35 ns | 2.73 ns |
-| DUT2 | 1.69 ns | 2.25 ns |
-| DUT3 | 1.83 ns | 2.45 ns |
-| DUT4 | 1.77 ns | 2.39 ns |
+| DUT1 | *d* = 2.07 ns (*t* = 3.47 ns) | *d* = 2.48 ns (*t* = 3.88 ns) |
+| DUT2 | *d* = 1.58 ns (*t* = 2.98 ns) | *d* = 2.16 ns (*t* = 3.56 ns) |
+| DUT3 | *d* = 1.71 ns (*t* = 3.11 ns) | *d* = 2.35 ns (*t* = 3.75 ns) |
+| DUT4 | *d* = 1.66 ns (*t* = 3.06 ns) | *d* = 2.30 ns (*t* = 3.70 ns) |
 
 Above its floor K falls with *d*, slowly at first. For DUT2 the straight part
-of ln(K) begins at *d* = 3.21 ns (`ua[0]` near 1.17 V), 0.95 ns above the
-falling-data floor, and its slope is that of the selected output: 129 ps over
-3.21 to 3.81 ns and 135 ps over 4.21 to 5.21 ns, 0.91 and 0.95 of the latch's
-τ (8.3.573, computed on the layout with the bank). The other three flip-flops
-were not computed this way.
+of ln(K) begins at *d* = 3.06 ns (*t* = 4.46 ns), 0.90 ns above the
+falling-data floor, and its slope is that of the selected output: 131.7 ps
+over 3.06 to 3.66 ns and 135.0 ps over 4.06 to 5.06 ns, 0.967 and 0.991 of
+the latch's τ. On the layout of 26 Nov 2026 (8.3.573) the same model gave 129
+and 135 ps, 0.91 and 0.95 of τ. The other three flip-flops were not computed
+this way.
 
-*d* also moves with process, supply and temperature: at `ua[0]` = 1.3 V it is
-1.5 ns at the fast corner (3.6 V, −40 °C) and 4.5 ns at the slow one (3.0 V,
-125 °C) with 8.3.703, and 1.6 ns and 4.8 ns with 8.3.573. Calibrate it on the
-chip with the monitor pins described below.
+The delay from the clock pin to the capture edge moves with process, supply
+and temperature, so *d* at a given *t* does too: at *t* = 12 ns *d* is
+10.60 ns at the typical corner, 11.18 ns at the fast one (3.6 V, −40 °C) and
+9.29 ns at the slow one (3.0 V, 125 °C). With the arrival of the new value,
+which also moves, the floors of DUT2 lie at *t* = 1.73 and 2.04 ns at the fast
+corner (*d* = 0.91 and 1.22 ns) and at *t* = 5.83 and 7.06 ns at the slow one
+(*d* = 3.12 and 4.35 ns). The slope is not affected.
 
 τ of the master latch of the three NAND flip-flops:
 
 | Extraction | DUT2 | DUT3 | DUT4 | DUT3 / DUT2 | DUT4 / DUT2 |
 | --- | --- | --- | --- | --- | --- |
-| Magic 8.3.703 | 136.1 ps | 113.8 ps | 163.1 ps | 0.836 | 1.199 |
-| Magic 8.3.573 | 142.6 ps | 119.2 ps | 169.2 ps | 0.836 | 1.187 |
+| Magic 8.3.703, layout of 5 Dec 2026 | 136.1 ps | 113.9 ps | 163.2 ps | 0.837 | 1.199 |
+| Magic 8.3.573, layout of 26 Nov 2026 | 142.6 ps | 119.2 ps | 169.2 ps | 0.836 | 1.187 |
 
-τ of DUT1, the library flip-flop, was not computed on the extracted layout.
+The latches are the same cells in both layouts. At the slow corner (3.0 V,
+125 °C) τ is 259.0, 216.7 and 309.7 ps, and at the fast corner (3.6 V, −40 °C)
+82.4, 69.0 and 98.9 ps (8.3.703). τ of DUT1, the library flip-flop, was not
+computed on the extracted layout.
 
 ## How to test
 
 1. Supply the 20 MHz clock. Hold `rst_n` low for at least two rising clock
    edges, then release it.
 2. Choose a flip-flop with `{uio[6], ui[3]}`: 00 = DUT1, 01 = DUT2, 10 = DUT3,
-   11 = DUT4.
-3. Set the delay with a voltage on `ua[0]`.
+   11 = DUT4. Hold `ui[7]` low.
+3. Drive `ui[5]` (`early_clock`) with one rising edge per trial: a 5 MHz
+   square wave locked to the 20 MHz clock, whose rising edge follows the clock
+   edge that makes the capture edge (the one after which `uio[4]` rises) by
+   the delay *t*.
 4. Drive `ui[6]` (`data_in`) with a free-running square wave that is not
    derived from the 20 MHz clock, so its edges land at random times relative
    to capture.
@@ -110,38 +127,29 @@ chip with the monitor pins described below.
 Before measuring, check the tile without the square wave. With `data_in` held
 constant, every block gives K = 0. With `data_in` changed once per trial, far
 from the capture edge (for example toggled at each falling edge of `uio[4]`),
-every trial changes the flip-flop's output: with `ua[0]` at 2.5 V the early
-sample comes too soon to see the change and K = 65,535; at 1.0 V it sees every
-change and K = 0. Stepping `ua[0]` down between the two shows the floors: K
-falls to about 32,767 where *d* passes the rising-data floor and to 0 where it
-passes the falling-data floor. These limit the measurement from below. The
-predicted voltages (8.3.573, typical corner, 25 °C) move with process, supply
-and temperature:
+every trial changes the flip-flop's output: with *t* = 0.2 ns the early sample
+comes before the capture and K = 65,535; with *t* = 8 ns it sees every change
+and K = 0. Stepping *t* up between the two shows the floors: K falls to about
+32,767 where *d* passes the rising-data floor and to 0 where it passes the
+falling-data floor. These limit the measurement from below, and they move with
+process, supply and temperature.
 
-| Flip-flop | K falls to about 32,767 at | K falls to 0 at |
-| --- | --- | --- |
-| DUT1 | 1.43 V | 1.28 V |
-| DUT2 | 2.01 V | 1.47 V |
-| DUT3 | 1.82 V | 1.38 V |
-| DUT4 | 1.89 V | 1.41 V |
-
-Then measure with the square wave on `data_in`, for several `ua[0]` values
-and each flip-flop, and fit ln(K) against *d*. Use only settings in the
-straight part, which begins about 1 ns above the falling-data floor (DUT2: *d*
-above about 3.2 ns, `ua[0]` below about 1.17 V, 8.3.573). There a block holds
-about one event or fewer: for DUT2 the simulation gives 0.47 events per block
-for each MHz of data frequency at *d* = 3.3 ns, 0.098 at 3.5 ns and 0.0047 at
-3.9 ns (8.3.573).
-Sum K over many blocks at each setting (100 events give about 10 % on that
-point) and fit the sums. The four flip-flops share one delay line, so ratios
-of τ do not depend on the delay calibration.
+Then measure with the square wave on `data_in`, for several values of *t* and
+each flip-flop, and fit ln(K) against *t*. Use only settings in the straight
+part, which begins about 0.9 ns above the falling-data floor (DUT2: *d* above
+about 3.06 ns, *t* above about 4.46 ns). There a block holds about one event
+or fewer: for DUT2 the simulation gives 0.53 events per block for each MHz of
+data frequency at *d* = 3.0 ns, 0.11 at 3.2 ns and 0.023 at 3.4 ns. Sum K
+over many blocks at each setting (100 events give about 10 % on that point) and fit the sums. The four flip-flops and the bank
+share the one edge on `ui[5]`, so ratios of τ do not depend on the size of the
+steps of *t*.
 
 `uio[4]` and `uio[5]` carry buffered copies of the capture clock and the early
-sample clock. They can be used to measure *d* on an oscilloscope. In simulation
-the delay between the two pins is shorter than *d* by 0.074 ns at `ua[0]` =
-1.0 V and by 0.11 to 0.12 ns at 1.8 V and above (both extractions). A τ fitted
-against the pin delay therefore comes out 0.9 to 1.7 % long, depending on the
-range of settings and the extraction. Ratios of τ are not affected.
+sample clock. They show *d* on an oscilloscope: in simulation the delay between
+the two pins differs from *d* by −0.05 to +0.01 ns over *t* = 2 to 8 ns,
+and grows by 0.03 ns from *t* = 4 to 8 ns, under 1 % of the change of *d*. They
+are a check on the steps of *t* and on the floors; the fit of τ against *t* does
+not need them.
 
 ## Bank of faster flip-flops (added 25 November 2026)
 
@@ -158,17 +166,17 @@ same controller and counter as the four above:
 typical corner at 3.3 V and 27 °C, slow corner at 3.0 V and 125 °C, fast
 corner at 3.6 V and −40 °C.
 
+
 The bank has its own data input (`uio[0]`), its own capture edge, made from
-the 20 MHz clock once per 200 ns trial, and its own early observer. That
-observer is clocked from the pin `ui[5]`, not by the on-chip delay line, so the
-bench sets the delay of the early sample. With τ of 30 to 40 ps the delay has
-to move in steps of about 15 ps of known size, which the clock manager of an
-FPGA provides and the voltage-controlled line does not.
+the 20 MHz clock once per 200 ns trial, and its own early observer, clocked
+from the same pin `ui[5]` as that of DUT1 to DUT4. With τ of 30 to 40 ps the
+delay has to move in steps of about 15 ps of known size, which the clock
+manager of an FPGA provides.
 
 `ui[7]` (`bank_enable`) chooses what the controller reads. Low: the selected
-output and early sample of DUT1 to DUT4, and everything above applies
-unchanged. High: those of the bank. `{ui[2], ui[1]}` selects the bank input:
-00 = N1, 01 = N2, 10 = N3, 11 = a constant 0.
+output and early sample of DUT1 to DUT4, through two 2:1 multiplexers, and
+everything above applies. High: those of the bank. `{ui[2], ui[1]}` selects
+the bank input: 00 = N1, 01 = N2, 10 = N3, 11 = a constant 0.
 
 To measure a bank flip-flop:
 
@@ -178,17 +186,16 @@ To measure a bank flip-flop:
 2. Raise `ui[7]` and choose the flip-flop with `{ui[2], ui[1]}`.
 3. Drive `uio[0]` (`bank_data_in`) with a free-running square wave that is not
    derived from the 20 MHz clock.
-4. Drive `ui[5]` (`bank_early_clock`) with one rising edge per trial: a 5 MHz
-   square wave locked to the 20 MHz clock, whose rising edge follows the
-   clock edge that makes the capture edge (the one after which `uio[4]` rises)
-   by an adjustable delay *t*.
+4. Drive `ui[5]` (`early_clock`) with the edge described in "How to test",
+   step 3.
 5. Raise `start`, wait for `done` and read K as in steps 5 to 8 above.
 6. Repeat for several values of *t* and fit ln(K) against *t*. The slope is
-   −1/τ. Only differences of *t* enter the fit, so the delays of the pads and
-   of the board need not be known.
+   −1/τ.
 
-Simulated timing of the bank path (8.3.573, typical corner; in brackets the
-fast and the slow corner, from the runs with N2):
+Simulated timing of the bank path on the layout of 26 Nov 2026 (8.3.573,
+typical corner; in brackets the fast and the slow corner, from the runs with
+N2). The bank is unchanged in the layout of 5 Dec 2026; `ui[5]` now also
+drives the early observer of DUT1 to DUT4:
 
 | Quantity | Value |
 | --- | --- |
@@ -219,36 +226,49 @@ Check the bank before measuring. With bank input 11 every block gives K = 0.
 With `uio[0]` changed once per trial, far from the capture edge, a `ui[5]`
 edge 0.2 ns after the clock edge gives K = 65,535 and one 6 ns after it gives
 K = 0 (simulated for N2: 4 events in 4 counted trials, and 0 in 4). N3
-is the same circuit as DUT3 measured through the bank's path: the two values
-of τ from one chip should agree, which tests the new path and its delay
-steps against the delay line.
+is the same circuit as DUT3 measured through the bank's capture edge and
+observer: the two values of τ from one chip should agree (113.8 and 113.9 ps
+simulated, 8.3.703), which tests the bank's path.
 
-What the bank changes for DUT1 to DUT4, from the extraction of the revised
-layout (8.3.573): the controller now takes the selected output and the early
-sample through two 2:1 multiplexers, so the net of the selected output is
-shorter (7.1 fF of wire in place of 10.6 fF) and the new value reaches the
-early observer about 0.1 ns sooner. The floors in the tables above are those
-of the revised layout. τ of DUT2, DUT3 and DUT4 is unchanged to 0.001 ps, and
-*d* is 1.7 to 1.9 ps longer at every setting. The row of *d* for Magic 8.3.703
-was computed before the bank was added; repeated on the revised layout at 1.0,
-1.8 and 3.0 V it agrees to the printed digits. The arrival times of 1.7 to
-2.4 ns were not repeated and are expected to move down by about 0.1 ns with
-the floors. The start of the straight part of ln(K) for DUT2 and its events
-per block were computed again on the revised layout: those are the values
-above.
+## Early edge from `ui[5]` (changed on 5 December 2026)
+
+Until 5 December 2026 the early sample of DUT1 to DUT4 was clocked by an
+on-chip current-starved delay line, set by an analog voltage on `ua[0]`, while
+the bank's was already clocked from `ui[5]`. The delay line, its control
+transistor, its antenna diode and the wire from `ua[0]` were removed, and the
+early observer of DUT1 to DUT4 is now clocked from `ui[5]` through two buffers.
+The reasons:
+
+- The off-chip edge moves in steps of known size. The delay line needed a
+  voltage held to about 1 mV and a calibration of *d* against it on every chip,
+  at every corner.
+- Both sets of flip-flops are now measured against one source, so N3 against
+  DUT3 compares the two paths and not two different delay generators.
+
+The tile stays on the analog 1x2 template. `ua[0]` is reserved for a circuit of
+its own in another part of the tile, not yet drawn; for now it carries only a
+short stub of metal and connects to nothing. Leave it unconnected.
+
+The driver of the capture edge of DUT1 to DUT4 was strengthened at the same
+time, as that of the bank was on 26 November: `inv_4` then `inv_12` in place
+of two `inv_2`, which made a rise time of 1.22 ns at the flip-flops. τ of
+every latch is unchanged. Checks of this layout: KLayout DRC and antenna 0
+violations, Magic DRC 0, Netgen LVS "Circuits match uniquely", the Tiny
+Tapeout precheck 13 of 13 (`verification/early_clock/README.md`).
 
 ## Supply current and physical checks
 
 Simulated on the extracted layout at the typical corner, the tile draws about
-47 µA from the 3.3 V supply while it counts (53 µA with the bank selected),
-about 20 µA in reset with the clock running, and 5 nA with the clock stopped;
-the peaks at each capture edge are 1.9 to 4.5 mA. Measure the supply current
-before reading any count: a value many times larger points to a fault.
+45 µA from the 3.3 V supply while it counts. On the layout of 26 Nov
+2026, with the delay line, the audit found 46 µA (53 µA with the bank
+selected), about 20 µA in reset with the clock running, and 5 nA with the
+clock stopped; the peaks at each capture edge were 1.9 to 4.5 mA. Measure the
+supply current before reading any count: a value many times larger points to a
+fault.
 
-In trials in which `data_in` is high at the capture edge, *d* is about 0.5 %
-longer than in trials in which it is low (22 ps at `ua[0]` = 1.0 V). When *d*
-is calibrated with the monitor pins, record the two cases separately. The
-effect on a fitted τ is below 0.1 %.
+In trials in which `data_in` is high at the capture edge, *d* is at most
+0.3 ps longer than in trials in which it is low, far below a step of *t*; with
+the delay line it was 22 ps.
 
 The tile's supply is 3.3 V. N1 and N2 are built from 3.3 V transistors and
 must not be run above 3.6 V.
@@ -256,7 +276,9 @@ must not be run above 3.6 V.
 The audit of the layout for supply voltage drop, current density, latch-up
 distances and coupling, and the list of ways the tile could fail with the
 check that covers each, are in the repository: `verification/physical/README.md`
-and `verification/FAILURE_SPACE.md`. The audit led to no change of the supply network; `verification/bank_driver/README.md` describes the one change made on 26 Nov, to the driver of the bank's capture edge.
+and `verification/FAILURE_SPACE.md`. The audit was made on the layout of 26
+Nov 2026; `verification/early_clock/README.md` lists what the change of 5 Dec
+2026 alters in it.
 
 ## External hardware
 
@@ -265,20 +287,13 @@ and `verification/FAILURE_SPACE.md`. The audit led to no change of the supply ne
   not a multiple or simple fraction of 5 MHz, the trial rate. K is
   proportional to its frequency. A second output of the microcontroller that
   makes the 20 MHz clock will not do: its edges fall at a few fixed points
-  relative to capture.
-- Adjustable voltage, 0 to 3.3 V, for `ua[0]`: a 16-bit DAC on a quiet
-  reference with an RC filter at the pin, or an equally quiet source. Between
-  1.0 and 1.4 V, *d* changes by 2.5 to 8.3 ps per mV (8.3.703; 2.7 to 9.1 ps
-  per mV with 8.3.573) against τ of 114 to 169 ps, so hold the voltage to
-  about 1 mV during a run and record it with a voltmeter of five digits at the
-  pin.
+  relative to capture. For the bank, a second such source for `uio[0]`.
+- A source of the 20 MHz clock and of a 5 MHz clock for `ui[5]` locked to it,
+  with a phase adjustable in steps of known size: about 15 ps for the bank,
+  a few tens of ps suffice for DUT1 to DUT4 (τ of 114 to 163 ps). The clock
+  manager of an FPGA board does this. The demo board's RP2 alone cannot.
 - Microcontroller or logic analyzer to raise `start`, wait for `done`, and read
   the two result bytes. `host/metachar_host.py` in the repository does this
   from the demo board's RP2.
-- For the bank only: a source of the 20 MHz clock and of a 5 MHz clock for
-  `ui[5]` locked to it, with a phase adjustable in steps of about 15 ps of
-  known size, such as the clock manager of an FPGA board, and a second
-  asynchronous square wave for `uio[0]`. The demo board's RP2 alone cannot
-  make these steps.
-- Oscilloscope on `uio[4]` and `uio[5]` to calibrate *d*: needed for τ in
-  picoseconds, not for ratios of τ.
+- Oscilloscope on `uio[4]` and `uio[5]` to check *d* and the steps of *t*:
+  not needed for τ.

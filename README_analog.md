@@ -5,17 +5,17 @@
 
 This folder adds the transistor-level design, the tile layout and the sign-off results. Everything in
 `xschem/` and the two netlists in `layout/` are generated from one master netlist: the controller
-(`src/gf180/compact_control.v`, 93 cells), plus the four flip-flops under test, the selector, the delay
-line and the pin drivers.
+(`src/gf180/compact_control.v`, 93 cells), plus the four flip-flops under test, the selector, the early
+observer and its two buffers from `ui_in[5]`, the bank and the pin drivers.
 
 **The controller was replaced on 11 November 2026 and the tile was laid out again on 17 November 2026.**
 The schematics, the netlists, the layout and the logs in `verification/` all hold `compact_control`.
 
 | Folder | What it holds |
 |---|---|
-| `xschem/` | Xschem hierarchy: `chip.sch` → `blocks/` → `cells_tx/` (every standard cell drawn with its transistors). `blocks/controller.sch` holds the controller as eight blocks, in the order of the design note in `compact_control.v`: `trial_clock`, `start`, `readings`, `count_pulse`, `trial_counter`, `event_counter`, `status`, `readout`. `focus/` holds the 15 presentation sheets (G01–G04 gate level, F01–F11 transistor level); `flat/` holds each block opened to transistors. `benches/` holds the simulation benches, and `run_benches.sh` runs them. |
-| `docs/schematics/` | SVG exports of the 15 presentation sheets (from Xschem, exported again on 17 Nov 2026). |
-| `gds/`, `lef/` | The tile as Tiny Tapeout takes it, in the folders of its analog template: `tt_um_metastability_characterizer.gds` and its abstract `tt_um_metastability_characterizer.lef`. The black box with the port list is `src/project.v`. |
+| `xschem/` | Xschem hierarchy: `chip.sch` → `blocks/` → `cells_tx/` (every standard cell drawn with its transistors). `blocks/controller.sch` holds the controller as eight blocks, in the order of the design note in `compact_control.v`: `trial_clock`, `start`, `readings`, `count_pulse`, `trial_counter`, `event_counter`, `status`, `readout`. `focus/` holds the 13 presentation sheets (G01–G04 gate level; F01–F07, F10 and F11 transistor level: F08 and F09, the delay line, were removed with it on 5 Dec 2026); `flat/` holds each block opened to transistors. `benches/` holds the simulation benches, and `run_benches.sh` runs them. |
+| `docs/schematics/` | SVG exports of the 13 presentation sheets (from Xschem; G04 exported again on 5 Dec 2026). |
+| `gds/`, `lef/` | The tile as Tiny Tapeout takes it, in the folders of its analog template (`analog_pins: 1`; since 5 Dec 2026 `ua[0]` is reserved for a circuit not yet drawn and carries only a Metal4 stub): `tt_um_metastability_characterizer.gds` and its abstract `tt_um_metastability_characterizer.lef`. The black box with the port list is `src/project.v`. |
 | `layout/` | The same layout as Magic files in `mag/`, pictures of it in `renders/`, the LVS reference netlist and the pre-layout simulation netlist (`chip_lvs.spice`, `chip_sim.spice`), and the scripts that run the checks (`run_layout.sh`, `run_postlayout.sh`, `magic_checks.tcl`, `make_tb_chip.py`, `make_tb_tau.py`). |
 | `verification/layout/` | Logs of the checks on this layout, 17 Nov 2026: KLayout GF180 rule deck (0 items), KLayout antenna (0 items), Magic DRC (0), Netgen LVS ("Circuits match uniquely"), the Tiny Tapeout precheck (12 of 12 checks), the whole-tile simulation before and after layout, and the post-layout tables. See "The layout and its checks". |
 | `verification/sims/` | The 7 bench netlists, their ngspice logs, and `results.txt` (e.g. tau 88.9 ps baseline, 80.5 ps keeper x2, 102.3 ps forward x2), with `expected.json`. Run of 17 Nov 2026 by `xschem/run_benches.sh`: see "Running the benches". |
@@ -43,14 +43,14 @@ you commit from, write a copy instead and open the sheets there (`build/` is ign
     python3 xschem/setup.py --to build/xschem <pdk_dir>
     bash build/xschem/view.sh F04
 
-`docs/schematics/` holds the 15 focus sheets as `bash build/xschem/export_svg.sh` writes them. That script
+`docs/schematics/` holds the 13 focus sheets as `bash build/xschem/export_svg.sh` writes them. That script
 needs a display; where there is none, run it under `xvfb-run`. (With Xschem's own no-display option, `-x`,
 the caption at the bottom of a sheet can fall outside the picture.)
 
 ## Running the benches
     bash xschem/run_benches.sh                # 5 min; RECORD=1 also copies the netlists and logs to verification/sims
 
-It writes such a copy into its results folder, netlists the seven benches in `xschem/benches/` from it with
+It writes such a copy into its results folder, netlists the six benches in `xschem/benches/` from it with
 Xschem, and runs them in ngspice. It needs xschem and ngspice, with `PDK_ROOT` set to the folder that holds
 `gf180mcuD`. Expected values are on each sheet and in `benches/expected.json`.
 
@@ -110,11 +110,12 @@ With these inputs the generator reproduces every sheet that does not involve the
 Two checks read the sheets back and compare them with `netlist/chip.cdl`, down to single transistors:
 
     python3 tools/sch_check.py xschem         # the whole hierarchy from chip.sch: SAME CIRCUIT
-    python3 tools/check_focus.py              # the 15 focus sheets: ALL SAME
+    python3 tools/check_focus.py              # the 13 focus sheets: ALL SAME
 
-The layout generators read three things kept outside the repository:
+The layout generators read four things kept outside the repository:
 
     export GF180_SC_CELLS=<lib>/cells         # the same checkout as above: its cell LEF and GDS files
+    export GF180_AS_CELLS=<as lib>/pdk/libs.ref/gf180mcu_as_sc_mcu7t3v3/mag    # the bank's 3.3 V cells
     export TT_ANALOG_DEF=<tt-support-tools>/tech/gf180mcuD/def/analog/tt_analog_1x2.def
     export GF180_MAGIC_TECH=$PDK_ROOT/gf180mcuD/libs.tech/magic/gf180mcuD.tech
     python3 tools/chip_gds.py                 # gds/*.gds, lef/*.lef, layout/layout_plan.json
@@ -134,13 +135,19 @@ cells take x = 150 to 316 um and y = 199 to 324 um of the 346.64 x 325.36 um til
 added on 25 Nov 2026 ("Bank of faster flip-flops" below), adds four rows underneath: in the submitted GDS the cell
 instances span x = 149.65 to 316.83 um and y = 168.05 to 312.83 um.
 
-![The submitted tile (commit 02c3891) as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1 and the delay line, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
+![The whole tile of 5 Dec 2026: pins along the top edge, the pin drivers and nine controller rows under them, the three NAND flip-flops, the front-end row, and the wires of the bank below it](layout/renders/tile.png)
 
-`docs/figs/` holds pictures of the submitted layout and graphs of the main simulation results, each made by the
-tool named in `docs/figs/README.md`: Tiny Tapeout's own render (tt-support-tools 21568ef, as in the `gds`
-workflow), KLayout views in the PDK's layer colours, a Magic screenshot, and gnuplot graphs of ngspice results. The
-pictures in `layout/renders/` were drawn by `tools/render_layout.py` before the bank was added; they name the cells
-of the front end, the delay line, DUT2 and the first controller row, and do not show the bank.
+![The tile submitted on 26 Nov 2026 (commit 02c3891) as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1 and the delay line, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
+
+`layout/renders/` has the first picture and three close-ups with the cells named, drawn by `tools/render_layout.py`:
+the front-end row (`frontend_row.png`), the baseline NAND flip-flop (`dut_row.png`) and the start of the first
+controller row (`controller_row.png`). The pictures were drawn again on 5 Dec 2026; they do not draw the cells of
+the bank, only its wires. The picture of the delay line was removed with it.
+
+`docs/figs/` holds pictures of the layout submitted on 26 Nov 2026, with the delay line, and graphs of the main
+simulation results for it, each made by the tool named in `docs/figs/README.md`: Tiny Tapeout's own render
+(tt-support-tools 21568ef, as in the `gds` workflow), KLayout views in the PDK's layer colours, a Magic screenshot,
+and gnuplot graphs of ngspice results. They were not drawn again for the layout of 5 Dec 2026.
 
 To open it in Magic or in KLayout:
 
@@ -457,6 +464,33 @@ identical (*d*, the time constants and the floors of DUT2 were repeated, see the
 beyond DRC and LVS; captures of N2 at the fast corner and of N1 at the corners; wire resistance; any run on ecetesla0.
 `verification/bank_driver/README.md` lists every file.
 
+## Early edge from `ui[5]` (changed on 5 December 2026)
+
+The sections above describe the earlier layouts, with the analog delay line. On 5 Dec 2026 the delay line
+(`meta_dly_cs`), its antenna diode and the wire from `ua[0]` were removed, and the early observer of DUT1 to DUT4 is clocked from
+`ui_in[5]` through `obs0` (`inv_1`) and `obs1` (`inv_2`), the pin that already clocked the bank's observer. The
+capture driver of DUT1 to DUT4 became `inv_4` then `inv_12`, as the bank's did on 26 Nov. The tile stays on the
+analog 1x2 template: `ua[0]` is reserved for a circuit of its own in the empty lower part of the tile, not yet
+drawn, and carries only a Metal4 stub from the pin, which the precheck requires of a used analog pin; it connects
+to nothing. The reasons for the change: the bench's edge moves in steps of known size, where the delay line needed
+a voltage held to 1 mV and its own calibration; and both sets of flip-flops are timed by one source.
+
+| | Layout of 26 Nov 2026 | Layout of 5 Dec 2026 |
+| --- | --- | --- |
+| Early clock of DUT1 to DUT4 | delay line, set by `ua[0]` | pin `ui[5]`, *d* = *t* − 1.40 ns (typical) |
+| Transistors, diodes | 2,002, 2 | 2,012, 0 |
+| LVS, top level | 208 devices, 209 nets | 200 devices, 203 nets |
+| `ua[0]` (analog 1x2 template) | to the delay line's control gate and a diode | reserved: a Metal4 stub, connected to nothing |
+| τ DUT2, DUT3, DUT4 (Magic 8.3.703) | 136.1, 113.8, 163.1 ps | 136.1, 113.9, 163.2 ps |
+| Floors of DUT2, rising and falling data | 1.69, 2.25 ns (8.3.573) | 1.58, 2.16 ns (8.3.703) |
+| Straight part of ln K, DUT2 | from *d* = 3.21 ns (8.3.573) | from *d* = 3.06 ns (8.3.703) |
+| *d* in trials with data high against low | 22 ps longer | 0.3 ps longer |
+
+The checks of the new layout are clean: KLayout rule deck and antenna deck 0 violations, Magic DRC 0, Netgen LVS
+"Circuits match uniquely", the Tiny Tapeout precheck 13 of 13, the schematic and focus-sheet comparisons SAME. Logs,
+the simulations and what the change does to `verification/FAILURE_SPACE.md` are in `verification/early_clock/`.
+`docs/info.md` has the measurement as it now stands.
+
 ## Physical design
 
 This section states, for each physical effect that a layout has to account for, what the effect is and what this
@@ -543,11 +577,11 @@ the tile could fail and names the check or the number that covers each.
 | Claim | Check | What it shows | What it cannot show |
 | --- | --- | --- | --- |
 | The layout obeys the foundry's rules | Magic DRC (8.3.573 and 8.3.703): 0 errors; KLayout GF180MCU main deck, flat: 0 violations; Magic antenna check: 0. The `gds` workflow on GitHub runs the KLayout deck in deep mode and the antenna deck on every push (for e449093, run 45730953549: 0 violations each) | every shape meets the width, spacing, enclosure, area and antenna rules of the deck | anything electrical; rules that are not in the deck (latch-up, current density) |
-| The layout is the circuit of the netlist | Netgen on the Magic extraction against `layout/chip_lvs.spice`: "Circuits match uniquely", 208 devices, 209 nets | same devices, sizes and connections | that the netlist is the intended circuit; wire capacitance and resistance |
+| The layout is the circuit of the netlist | Netgen on the Magic extraction against `layout/chip_lvs.spice`: "Circuits match uniquely", 200 devices, 203 nets (layout of 5 Dec 2026) | same devices, sizes and connections | that the netlist is the intended circuit; wire capacitance and resistance |
 | The netlist is the circuit of the schematics and of the Verilog | `tools/sch_check.py`, `tools/check_focus.py`, `tools/check_controller_netlist.py` | the drawn schematics and the controller's Verilog give the same transistors and nets as `netlist/chip.cdl` | that the design is right |
 | No gate is left undriven | `verification/physical/tools/gate_check.py` on the extracted netlist | each of the 506 nets that reach a gate also reaches a source, a drain or a diode, or is a pin of the tile | the logic level it is driven to |
 | The tile functions | transistor simulation of the whole extracted tile (`layout/make_tb_chip.py`): reset, start, capture, early sample, count, at the typical corner, and with the bank at the slow and fast corners | the blocks work together for the first trials of a block | a whole block of 65,535 trials (13.1 ms); every input sequence |
-| The timing is known | cut-out of the extraction: *d* against `ua[0]`, floors and arrival times, at three corners; wire resistance bounded from the extracted resistor networks | the delays of this netlist with these models | the delays of the silicon; they move by a factor of three between corners, hence the monitor pins |
+| The timing is known | cut-out of the extraction: floors and arrival times against the edge on `ui[5]`, at three corners; wire resistance bounded from the extracted resistor networks | the delays of this netlist with these models | the delays of the silicon; they move by a factor of three between corners, hence the monitor pins |
 | The time constants are known | growth of the balanced latch on the cut-out, with two extractions and two separately written benches | tau of each master latch to 0.1 % for a given extraction; the extractions differ by about 5 % | which extraction is nearer the silicon; the model near the balance point |
 | The tile is electrically sound | `verification/physical/`: supply current per cell, resistive drop, current density, latch-up distances, coupling | margins against the manual's limits | the supply outside the tile; substrate noise; trigger current of latch-up |
 | The count measures tau | count model on clocked captures of the cut-out (`verification/independent/`, Section 8; `verification/physical/SIMULATIONS.md`) | where ln K is straight and what slope it has in simulation | the result on silicon |
@@ -563,42 +597,35 @@ to either side the values agree to 0.05 ps for DUT2.
 **What simulation leaves to the bench.** The models, the extracted capacitance and the ideal supply are
 assumptions. The order of work at the bench is therefore from checks that need no model to the measurement:
 
-1. Supply current. Measure the current of the tile in reset with the clock running and while it counts. Simulated:
-   20 uA and 47 uA at the typical corner (53 uA with the bank selected). A current many times larger points to a
-   fault before any count is read.
+1. Supply current. Measure the current of the tile in reset with the clock running and while it counts. Simulated
+   on the layout of 5 Dec 2026: 45 uA while it counts at the typical corner (`docs/info.md`). A current many
+   times larger points to a fault before any count is read.
 2. Counts that need no model. With the data input held constant every block gives K = 0. With the data toggled
-   once per trial far from the capture edge, `ua[0]` = 2.5 V gives K = 65,535 and `ua[0]` = 1.0 V gives K = 0
-   (`docs/info.md`).
-3. The floors. Stepping `ua[0]` down, K falls to about half and then to 0 at the voltages listed in
-   `docs/info.md`. Their order among the four flip-flops is a test of the selector and of the arrival times.
-4. The delay. Measure the delay between `uio[4]` and `uio[5]` on an oscilloscope at each setting, separately for
-   trials with the data high and low (they differ by about 0.5 % of *d*; `verification/physical/README.md`,
-   Section 7).
+   once per trial far from the capture edge, an edge on `ui[5]` 0.2 ns after the clock edge gives K = 65,535 and
+   one 8 ns after it gives K = 0 (`docs/info.md`).
+3. The floors. Stepping *t* up, K falls to about half and then to 0 at the floors listed in `docs/info.md`.
+   Their order among the four flip-flops is a test of the selector and of the arrival times.
+4. The delay. Measure the delay between `uio[4]` and `uio[5]` on an oscilloscope at a few settings: it follows
+   the steps of *t* one for one, and checks the size of the steps.
 5. The measurement. With an asynchronous square wave on the data input, sum K over many blocks at each setting
-   in the straight part and fit ln K against *d*.
-6. The bank. Repeat 2 with the bank selected (input 11 gives K = 0; an early clock 0.2 ns after the clock edge
-   gives 65,535 and one 6 ns after it gives 0), then step the early clock and fit. N3 against DUT3 from the same
-   chip tests the two measurement paths against each other.
+   in the straight part and fit ln K against *t*.
+6. The bank. Repeat 2 with the bank selected (input 11 gives K = 0; an early edge 0.2 ns after the clock edge
+   gives 65,535 and one 6 ns after it gives 0), then step *t* and fit. N3 against DUT3 from the same chip tests
+   the two capture and observer paths against each other; both take the same edge.
 
 ## Still open
-- **LVS on ecetesla0.** The delay line's timing capacitor `MCT` is `nfet_05v0` in the netlist since
-  17 Nov 2026. That is what Magic extracts with the open_pdks builds e8daeda7 and 5740c4a8, because the
-  device lies under the cell's 5 V marker. With the PDK on ecetesla0 on 7 Nov 2026 Magic called it
-  `nfet_06v0`, and the netlist said so until now. Both names are the same model card with the same
-  parameters, so no simulation changes. If the checks are run on ecetesla0 before its PDK is updated, LVS
-  will report that one device. A copy of the netlist with that one name changed is expected to match:
-  Netgen 1.5.314 reported "Circuits match uniquely" against an extraction in which `MCT` was renamed to stand
-  for that of ecetesla0, for 06823df and for the revised layout
-  (`verification/bank/layout/lvs_report_mct_as_nfet_06v0.txt`). The command is in
-  `verification/independent/README.md`, Section 2; it has not been run on ecetesla0 itself.
+- **LVS on ecetesla0.** No longer applies: the device that Magic named differently with the PDK of ecetesla0,
+  the timing capacitor `MCT` of the delay line, was removed with the delay line on 5 Dec 2026.
 - **Tiny Tapeout.** Submitted: the layout of 26 Nov, commit 02c3891 (GDS SHA-1
   `b4e58624e51f5181f5d6e8b6fd023a27071e351e`). Its `gds` workflow (run 45834998571) passed the precheck with 0
   violations in the KLayout rule deck and in the antenna deck. It was submitted in the Tiny Tapeout app as a new
   revision of project 6616 (pull request 74 on `TinyTapeout/tinytapeout-gf-26c`), and on 29 Nov 2026 the
   shuttle's record of the project, `projects/tt_um_metastability_characterizer/commit_id.json`, names 02c3891.
   The earlier revisions were 22956c2 (pull request 52, the old controller) and e449093 (pull request 65, the bank
-  with its first capture driver). Commits after 02c3891 change only the documentation and leave the GDS as it is.
-  The shuttle closes on 7 Dec 2026 at 20:00 UTC.
+  with its first capture driver). The layout of 5 Dec 2026 changes the GDS: to reach the chip it has to be
+  pushed, pass the `gds` workflow and be submitted as a new revision before the shuttle closes on 7 Dec 2026 at
+  20:00 UTC. It stays on the analog 1x2 template with `analog_pins: 1`, as the shuttle's record of the project
+  (`"analog": true`) has it.
 - **Wiring on the latch nodes.** If tau nearer the schematic's is wanted, `mq` and `mqb` of each NAND
   flip-flop need a direct connection between neighbouring cells instead of a channel track. The router has
   no such case.

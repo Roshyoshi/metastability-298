@@ -1,5 +1,10 @@
 # Ways the tile could fail, and what covers each (26 Nov 2026)
 
+**Layout of 5 Dec 2026.** The analog delay line and its wire from `ua[0]` were removed (the pin stays, reserved, connected to nothing) and the early observer of DUT1 to DUT4 is
+clocked from `ui[5]`. Entries 2.1, 2.2, 3.1, 4.1, 4.2, 5.4, 5.7 to 5.10, 6.1, 6.4 and 6.7 change; their state for
+that layout is in `verification/early_clock/README.md`, Section 4. The rest of this file describes the layout of 26
+Nov 2026.
+
 Layout: the layout of 26 Nov 2026, GDS SHA-1 `b4e58624e51f5181f5d6e8b6fd023a27071e351e`. It is the layout of commit e449093 (GDS SHA-1 `4b6e7df96942da64c25916530b39da4a2fdb39d1`) with a stronger driver for the bank's capture edge (`verification/bank_driver/README.md`); above y = 199 um, where DUT1 to DUT4, the delay line and the controller are, the two are identical. Checks named below without a layout were repeated on the layout of 26 Nov. Of the simulations of the identical part, *d*, the time constants and the floors of DUT2 were repeated and agree to 0.01 ps, 0.001 ps and 0.4 ps; the others were not repeated. Each entry ends in one of three
 states: **excluded** by a named check, **bounded** by a named number, or **open**. "Open" means that no check or
 number of this repository covers it; the last column says what would.
