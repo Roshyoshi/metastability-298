@@ -6,7 +6,6 @@ Single source of truth for every diagram, schematic and layout:
   * the controller netlist netlist/controller_synth.v: src/gf180/compact_control.v as a flat list of
     cells, written by tools/controller_netlist.py
   * the front end, described below exactly as in rtl/meta_top.v and rtl/meta_duts.v
-    (including the isolation buffer iso0/iso1)
 
 Outputs (netlist/):
   chip.cdl            hierarchical CDL netlist of the whole tile (LVS reference)
@@ -160,39 +159,21 @@ DUT_SUBCKTS = OrderedDict([
     ('meta_dut_forward', nand_dut('nand2_4', 'nand2_1')),
 ])
 
-# Custom delay line (rtl blackbox meta_delay_analog); devices as simulated.
-DELAY_DEVICES = [
-    {'name': 'MP', 'd': 'slow', 'g': 'launch', 's': 'VDPWR', 'b': 'VDPWR', 'model': 'pfet_05v0', 'W': 1.22e-6, 'L': 0.5e-6, 'm': 1},
-    {'name': 'MN', 'd': 'slow', 'g': 'launch', 's': 'foot', 'b': 'VGND', 'model': 'nfet_05v0', 'W': 0.82e-6, 'L': 0.6e-6, 'm': 1},
-    {'name': 'MC', 'd': 'foot', 'g': 'control', 's': 'VGND', 'b': 'VGND', 'model': 'nfet_05v0', 'W': 0.36e-6, 'L': 0.6e-6, 'm': 1},
-    # Timing capacitor (2 fF in the pre-layout simulations), built as an NMOS gate capacitor: gate on node slow,
-    # drain, source and body on VGND. W x L = 0.82 x 1.0 um gives about 2.1 fF while slow is above threshold
-    # (Cox = 2.27 fF/um2 for the 15.2 nm 5 V oxide, plus overlap and fringe). It lies under the cell's V5_XTOR
-    # marker like every transistor of the 7-track library, so Magic extracts it as nfet_05v0 whatever its gate
-    # length (open_pdks builds e8daeda7, which the Tiny Tapeout precheck uses, and 5740c4a8). The PDK on ecetesla0
-    # in November 2026 named it nfet_06v0 instead; both names wrap the same model card with the same parameters.
-    {'name': 'MCT', 'd': 'VGND', 'g': 'slow', 's': 'VGND', 'b': 'VGND', 'model': 'nfet_05v0', 'W': 0.82e-6, 'L': 1.0e-6, 'm': 1},
-]
-DELAY_CELLS = [
-    X('XR0', 'inv_1', I='slow', ZN='r0'),
-    X('XR1', 'inv_2', I='r0', ZN='r1'),
-    X('XR2', 'inv_2', I='r1', ZN='sample_clk'),
-]
-
 # Top-level instances: (flow box, instance, kind, connections)
 TOP = [
     ('Ring oscillator + divider (off chip): data input buffers', X('data0', 'inv_2', I='ui_in[6]', ZN='data_b')),
     ('Ring oscillator + divider (off chip): data input buffers', X('data1', 'inv_2', I='data_b', ZN='data_local')),
-    ('Capture edge', X('cap0', 'inv_2', I='capture', ZN='capture_b')),
-    ('Capture edge', X('cap1', 'inv_2', I='capture_b', ZN='capture_local')),
+    # inv_4 then inv_12, as for the bank's capture edge (bank_cap0, bank_cap1): two inv_2 gave a rise time of
+    # 1.22 ns at the flip-flops, which hid part of each latch's lateness from the count
+    ('Capture edge', X('cap0', 'inv_4', I='capture', ZN='capture_b')),
+    ('Capture edge', X('cap1', 'inv_12', I='capture_b', ZN='capture_local')),
     ('Flip-flops under test', X('u_dut1', 'dffq_1', D='data_local', CLK='capture_local', Q='q[0]')),
     # the selection bits come straight from the pins: compact_control does not latch them
     ('Selector', X('select_dut', 'mux4_1', I0='q[0]', I1='q[1]', I2='q[2]', I3='q[3]', S0='ui_in[3]', S1='uio_in[6]', Z='selected_q')),
-    ('Adjustable delay', X('iso0', 'inv_1', I='capture_local', ZN='capture_iso_b')),
-    ('Adjustable delay', X('iso1', 'inv_2', I='capture_iso_b', ZN='capture_iso')),
-    # ua[0] reaches the delay line's control gate over about 170 um of metal and has no driver on the tile;
-    # the library's antenna cell (two reverse-biased diodes) protects that gate during fabrication
-    ('Adjustable delay', X('ant_ctrl', 'antenna', I='ua[0]')),
+    # the early clock comes from the bench on ui_in[5], stepped in phase off the chip; the bank buffers the
+    # same pin for its own observer (bank_obs0, bank_obs1)
+    ('Early observer', X('obs0', 'inv_1', I='ui_in[5]', ZN='early_clk_b')),
+    ('Early observer', X('obs1', 'inv_2', I='early_clk_b', ZN='early_clk')),
     ('Early observer', X('early_observer', 'dffq_1', D='selected_q', CLK='early_clk', Q='early_q')),
     ('Hold results + readout', X('monitor_capture_a', 'inv_1', I='capture_local', ZN='capmon_n')),
     ('Hold results + readout', X('monitor_capture_b', 'inv_2', I='capmon_n', ZN='uio_out[4]')),
@@ -211,11 +192,10 @@ TOP_SUB = [
     ('Flip-flops under test', 'u_dut2', 'meta_dut_baseline', ['data_local', 'capture_local', 'q[1]']),
     ('Flip-flops under test', 'u_dut3', 'meta_dut_keeper', ['data_local', 'capture_local', 'q[2]']),
     ('Flip-flops under test', 'u_dut4', 'meta_dut_forward', ['data_local', 'capture_local', 'q[3]']),
-    ('Adjustable delay', 'delay', 'meta_delay_analog', ['capture_iso', 'ua[0]', 'early_clk']),
 ]
 # ------------------------------------------------------------------ flip-flop bank (revision of 25 Nov 2026)
 # A second set of flip-flops under test with its own capture copy, data input, selector and early observer.
-# The early observer of the bank is clocked from a pin (ui_in[5]) by the bench, not by the on-chip delay line.
+# The early observer of the bank, like that of DUT1 to DUT4, is clocked from the pin ui_in[5] by the bench.
 # Two 2:1 multiplexers (join_q, join_e), selected by ui_in[7], give the controller either the existing
 # selected output and early sample (ui_in[7] = 0: the tile as before) or those of the bank (ui_in[7] = 1).
 #   bank_n1  N1  NAND master-slave flip-flop of 3.3 V cells (gf180mcu_as_sc_mcu7t3v3), forward and keeper nand2_4
@@ -341,7 +321,7 @@ def dev_line(d, prefix='M'):
 
 def write_cdl():
     used = sorted({i['cell'] for i in CTRL} | {i['cell'] for _, i in TOP} | {i['cell'] for _, i in BANK} |
-                  {i['cell'] for s in DUT_SUBCKTS.values() for i in s} | {i['cell'] for i in DELAY_CELLS} |
+                  {i['cell'] for s in DUT_SUBCKTS.values() for i in s} |
                   {i['cell'] for s in BANK_SUBCKTS.values() for i in s})
     L = ['* Master netlist: metastability characterizer, GF180MCU (gf180mcu_fd_sc_mcu7t5v0, operated at 3.3 V;',
          '* the bank flip-flop N1 uses gf180mcu_as_sc_mcu7t3v3)',
@@ -359,11 +339,6 @@ def write_cdl():
         L.append(f'.SUBCKT {name} d clk q VDPWR VGND')
         L += [dev_line(d) for d in devs]
         L += ['.ENDS', '']
-    L.append('.SUBCKT meta_delay_analog launch control sample_clk VDPWR VGND')
-    L.append('* MP, MN, MC: current-starved inverter. MCT: timing capacitor (NMOS gate capacitor on node slow).')
-    L += [dev_line(d) for d in DELAY_DEVICES]
-    L += [cell_line(i) for i in DELAY_CELLS]
-    L += ['.ENDS', '']
     L.append(f'.SUBCKT {CTRL_NAME} ' + ' '.join(CTRL_PORTS) + ' VDPWR VGND')
     L += [cell_line(i) for i in CTRL]
     L += ['.ENDS', '']
@@ -395,18 +370,8 @@ def write_inventory():
     for box, i in TOP:
         add(box.split(':')[0] if ':' in box else box, 'top', i['name'], i['cell'])
     for box, name, sub, _ in TOP_SUB:
-        if sub.startswith('meta_dut'):
-            for i in DUT_SUBCKTS[sub]:
-                add(box, sub, f'{name}/{i["name"]}', i['cell'])
-        else:
-            for d in DELAY_DEVICES:
-                rows.append({'flow_box': box, 'block': sub, 'instance': f'{name}/{d["name"]}', 'cell': d['model'] + ' (custom)', 'transistors': 1})
-                trans.append({'flow_box': box, 'path': f'{name}/{d["name"]}', 'cell': 'custom',
-                              'type': 'PMOS' if d['model'].startswith('p') else 'NMOS', 'model': d['model'],
-                              'W_um': round(d['W'] * 1e6, 3), 'L_um': round(d['L'] * 1e6, 3),
-                              'drain': d['d'], 'gate': d['g'], 'source': d['s'], 'bulk': d['b']})
-            for i in DELAY_CELLS:
-                add(box, sub, f'{name}/{i["name"]}', i['cell'])
+        for i in DUT_SUBCKTS[sub]:
+            add(box, sub, f'{name}/{i["name"]}', i['cell'])
     for i in CTRL:
         add(i['box'], f'{CTRL_NAME}/{i["block"]}', f'controller/{i["name"]}', i['cell'])
     for box, i in BANK:
@@ -435,7 +400,10 @@ def write_inventory():
                            'model': dd['model'], 'anode': conn(dd['a']), 'cathode': conn(dd['c']),
                            'area_um2': round(dd['area'] * 1e12, 4), 'perimeter_um': round(dd['pj'] * 1e6, 3)})
     with open(OUT / 'diodes.csv', 'w', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=list(diodes[0])); w.writeheader(); w.writerows(diodes)
+        # no cell of the tile has diodes since the delay line's antenna cell was removed: header only
+        w = csv.DictWriter(fh, fieldnames=['flow_box', 'path', 'cell', 'model', 'anode', 'cathode', 'area_um2',
+                                           'perimeter_um'])
+        w.writeheader(); w.writerows(diodes)
     with open(OUT / 'inventory.csv', 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     with open(OUT / 'transistors.csv', 'w', newline='') as fh:
