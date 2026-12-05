@@ -13,7 +13,9 @@ import xschem_gen as XG
 import pretty as PR
 
 G = WC.G
-KIT = XG.CHIP / 'rounds' / 'round2' / 'kit'
+KIT = XG.CHIP / 'rounds' / 'round2' / 'kit'          # the build folder the kits were packed in
+if not KIT.exists():
+    KIT = XG.CHIP / 'xschem'                         # this repository, as in check_focus.py
 PIN_SIZE = 0.2
 NAME_SIZE = 0.3
 TYPE_SIZE = 0.22

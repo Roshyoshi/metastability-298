@@ -126,52 +126,23 @@ def tb_duts(b):
             '\nwrdata tb_duts.dat v(capture_local) v(data_local) v(q_0) v(q_1) v(q_2) v(q_3)\n.endc')
     b.code(code, 1000, -150)
 
-IDEAL_D = {1.1: 2.244, 1.3: 1.601, 1.5: 1.279, 1.8: 1.026, 2.4: 0.816, 3.0: 0.741}
+# The bench's early edge on ui_in[5]: 0.45 ns after the capture edge at the pin (5 ns), too early for the
+# flip-flop's output, then 1.35 ns after it, late enough. The tile only buffers that edge (obs0, obs1).
+EARLY = 'PULSE(0 3.3 5.45n 50p 50p 20n 40n)'
 
-@bench('tb_delay', 'Delay d versus ua[0]: the layout delay line (MCT gate capacitor) and an ideal-2 fF copy',
-       {**{f'd_ideal_ns_at_ua0 {v}': d for v, d in IDEAL_D.items()},
-        **{f'd_ns_at_ua0 {v}': f'within about 10% of {d}' for v, d in IDEAL_D.items()}})
-def tb_delay(b):
-    b.vsrc('vvdd', 'VDD', '3.3', -300, 0)
-    b.vsrc('vcap', 'capture', TB_CLK, -180, 0)
-    b.vsrc('vbias', 'ua_0', '3.0', -60, 0)
-    ci, co = ports_of('capture_drivers'); li, lo = ports_of('delay'); ei, eo = ports_of('early_observer')
-    b.block(sym('blocks', 'capture_drivers'), 200, 0, 'xcapd', ci, co, {})
-    b.block(sym('blocks', 'delay'), 480, 0, 'xdelay', li, lo, {})
-    b.block(sym('blocks', 'early_observer'), 760, 0, 'xearly', ei, eo, {'selected_q': '0'})
-    # reference copy with the ideal 2 fF capacitor of the pre-layout design (same devices, same junction geometry),
-    # driven by its own isolation buffer and loaded by its own early-observer flip-flop
-    ideal = ('* ideal-capacitor reference copy of the delay line\n'
-             'xri0 capture_local isob_r inv_1\nxri1 isob_r iso_r inv_2\n'
-             'xmp_r slow_r iso_r VDD VDD pfet_05v0 w=1.22u l=0.5u ad=6.1e-13 as=6.1e-13 pd=3.44e-06 ps=3.44e-06\n'
-             'xmn_r slow_r iso_r foot_r 0 nfet_05v0 w=0.82u l=0.6u ad=4.1e-13 as=4.1e-13 pd=2.64e-06 ps=2.64e-06\n'
-             'xmc_r foot_r ua_0 0 0 nfet_05v0 w=0.36u l=0.6u ad=1.8e-13 as=1.8e-13 pd=1.72e-06 ps=1.72e-06\n'
-             'cct_r slow_r 0 2f\n'
-             'xrr0 slow_r r0_r inv_1\nxrr1 r0_r r1_r inv_2\nxrr2 r1_r early_r inv_2\n'
-             'xer 0 early_r q_r dffq_1\n')
-    code = (MODELS + ideal + '.control\nset filetype=ascii\n'
-            'foreach vb 1.1 1.3 1.5 1.8 2.4 3.0\n alter vbias $vb\n tran 5p 14n\n'
-            ' meas tran dly trig v(capture_local) val=1.65 td=4n rise=1 targ v(early_clk) val=1.65 td=4n rise=1\n'
-            ' meas tran dlr trig v(capture_local) val=1.65 td=4n rise=1 targ v(early_r) val=1.65 td=4n rise=1\n'
-            ' let dns=dly*1e9\n let dnr=dlr*1e9\n echo RESULT d_ns_at_ua0 $vb $&dns\n echo RESULT d_ideal_ns_at_ua0 $vb $&dnr\n'
-            'end\n.endc')
-    b.code(code, 1000, -150)
-    # the copy uses the cell subcircuits inv_1, inv_2 and dffq_1, which Xschem writes because these symbols are used
-    # elsewhere in the bench (capture drivers, delay block, early observer)
-
-@bench('tb_frontend', 'Front end: false event at ua[0] = 3.0 V, correct early sample at 1.41 V',
-       {'d_short_ps': '795 (bench without monitors; monitors add a few ps)', 'arrive_ps': 901, 'early_short_V': 0.0,
-        'final_short_V': 3.3, 'd_allowed_ps': '1448 to 1458', 'early_allowed_V': 3.3, 'final_allowed_V': 3.3})
+@bench('tb_frontend', 'Front end: false event with the early edge 0.45 ns after capture, correct early sample at 1.35 ns',
+       {'d_short_ps': 'about 450 (pin edges 0.45 ns apart, both buffered twice)', 'arrive_ps': 'about 900',
+        'early_short_V': 0.0, 'final_short_V': 3.3, 'd_allowed_ps': 'about 1350', 'early_allowed_V': 3.3,
+        'final_allowed_V': 3.3})
 def tb_frontend(b):
     b.vsrc('vvdd', 'VDD', '3.3', -400, 0)
     b.vsrc('vcap', 'capture', TB_CLK, -280, 0)
     b.vsrc('vd', 'ui_in_6', 'PWL(0 0 2.975n 0 3.025n 3.3)', -160, 0)
     b.vsrc('vs0', 'ui_in_3', '3.3', -400, 140)
     b.vsrc('vs1', 'uio_in_6', '0', -280, 140)
-    b.vsrc('vbias', 'ua_0', '3.0', -160, 140)
-    x = 200
+    b.vsrc('vearly', 'ui_in_5', EARLY, -160, 140)
     for blk, xy in [('data_input', (200, 0)), ('capture_drivers', (200, 120)), ('duts', (500, 60)), ('selector', (800, 60)),
-                    ('delay', (500, 300)), ('early_observer', (1100, 60)), ('monitors', (800, 300))]:
+                    ('early_observer', (1100, 60)), ('monitors', (800, 300))]:
         i, o = ports_of(blk)
         b.block(sym('blocks', blk), xy[0], xy[1], f'x{blk}', i, o, {})
     code = (MODELS + '.control\nset filetype=ascii\ntran 2p 14n\n'
@@ -181,7 +152,7 @@ def tb_frontend(b):
             'wrdata tb_frontend_short.dat v(capture_local) v(selected_q) v(early_clk) v(early_q)\n'
             'let a=d_short*1e12\necho RESULT d_short_ps $&a\nlet a=arrive*1e12\necho RESULT arrive_ps $&a\n'
             'echo RESULT early_short_V $&early_short\necho RESULT final_short_V $&final_short\n'
-            'alter vbias 1.41171875\ntran 2p 14n\n'
+            'alter @vearly[pulse] = [ 0 3.3 6.35n 50p 50p 20n 40n ]\ntran 2p 14n\n'
             'meas tran d_allowed trig v(capture_local) val=1.65 td=4n rise=1 targ v(early_clk) val=1.65 td=4n rise=1\n'
             'meas tran early_allowed find v(early_q) at=13.9n\nmeas tran final_allowed find v(selected_q) at=13.9n\n'
             'wrdata tb_frontend_allowed.dat v(capture_local) v(selected_q) v(early_clk) v(early_q)\n'
@@ -219,8 +190,8 @@ def tb_controller(b):
     b.vsrc('vstart', 'ui_in_4', 'PWL(0 0 300n 0 300.1n 3.3)', -400, 140)
     b.vsrc('vena', 'ena', '3.3', -280, 140)
     b.vsrc('vbyte', 'ui_in_0', '0', -160, 140)
-    b.vsrc('vdq', 'selected_q', '3.3', -400, 280)
-    b.vsrc('vea', 'early_q', '0', -280, 280)
+    b.vsrc('vdq', 'ctrl_q', '3.3', -400, 280)
+    b.vsrc('vea', 'ctrl_early', '0', -280, 280)
     i, o = ports_of('controller')
     b.block(sym('blocks', 'controller'), 300, 100, 'xctrl', i, o, {})
     bits = ' '.join(f'v(uo_out_{k})' for k in range(8))

@@ -9,8 +9,6 @@ focus/F04_master_latch_comparison.sch
 focus/F05_master_door.sch
 focus/F06_slave.sch
 focus/F07_library_flipflop.sch
-focus/F08_current_starved_stage.sch
-focus/F09_delay_line.sch
 focus/F10_selector.sch
 focus/F11_controller_register.sch
 flat/dut1_library.sch
@@ -19,7 +17,6 @@ flat/dut3_keeper.sch
 flat/dut4_forward.sch
 flat/data_and_capture.sch
 flat/selector.sch
-flat/delay_line.sch
 flat/early_observer.sch
 flat/monitors.sch
 flat/ctrl_trial_clock.sch
@@ -31,7 +28,6 @@ flat/ctrl_event_counter.sch
 flat/ctrl_status.sch
 flat/ctrl_readout.sch
 cells_tx/and2_1.sch
-cells_tx/antenna.sch
 cells_tx/buf_1.sch
 cells_tx/dffnq_1.sch
 cells_tx/dffnrnq_1.sch

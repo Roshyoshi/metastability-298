@@ -46,7 +46,7 @@ def x_name(n):
     return XG.san(n)
 
 ORDER = ['u_cki', 'u_mg1', 'u_mg2', 'u_mfw', 'u_mkp', 'u_sg1', 'u_sg2', 'u_sfw', 'u_skp',
-         'iso0', 'iso1', 'MP', 'MN', 'MC', 'MCT', 'XR0', 'XR1', 'XR2', 'data0', 'data1', 'cap0', 'cap1',
+         'data0', 'data1', 'cap0', 'cap1',
          'monitor_capture_a', 'monitor_capture_b', 'monitor_early_a', 'monitor_early_b']
 
 def scene(title, note, devs, ins, outs, label_nets):
@@ -114,21 +114,13 @@ def blocks():
     B['dut1_library'] = ('dut1_library: GF180 library flip-flop dffq_1 at transistor level (the paper\'s "regular library FF")',
                          ['Clock inverters, master latch (three-state inverters), transmission gate, slave latch, output inverter.'],
                          flatten([('u_dut1', 'dffq_1', {'D': 'D', 'CLK': 'CLK', 'Q': 'Q'})]), ['D', 'CLK'], ['Q'], [])
-    dl = [('XR0', 'inv_1', {'I': 'slow', 'ZN': 'r0'}), ('XR1', 'inv_2', {'I': 'r0', 'ZN': 'r1'}),
-          ('XR2', 'inv_2', {'I': 'r1', 'ZN': 'early_clk'})]
-    B['delay_line'] = ('delay_line: isolation buffer + current-starved inverter + timing capacitor + three restorers',
-                       ['iso0, iso1: buffer from capture_local. MP/MN: inverter on launch; MC (gate ua_0) starves the pull-down; '
-                        'MCT: gate capacitor on slow. XR0-XR2 restore a sharp edge.'],
-                       flatten([('iso0', 'inv_1', {'I': 'capture_local', 'ZN': 'capture_iso_b'}),
-                                ('iso1', 'inv_2', {'I': 'capture_iso_b', 'ZN': 'launch'})] + dl,
-                               [dict(m, d={'launch': 'launch'}.get(m['d'], m['d'])) for m in BM.DELAY_DEVICES] and
-                               [{**m, **{t: ({'launch': 'launch', 'control': 'ua_0'}.get(m[t], m[t])) for t in 'dgsb'}}
-                                for m in BM.DELAY_DEVICES]),
-                       ['capture_local', 'ua_0'], ['early_clk'], ['launch', 'slow', 'foot', 'r0', 'r1'])
     B['selector'] = ('selector: mux4_1 at transistor level', ['Picks q[0..3] by the pins ui_in[3] (S0) and uio_in[6] (S1).'],
                      flatten([top['select_dut']]), ['q[0]', 'q[1]', 'q[2]', 'q[3]', 'ui_in[3]', 'uio_in[6]'], ['selected_q'], [])
-    B['early_observer'] = ('early_observer: dffq_1 clocked by the delay line', ['Samples selected_q at time d after capture.'],
-                           flatten([top['early_observer']]), ['selected_q', 'early_clk'], ['early_q'], [])
+    B['early_observer'] = ('early_observer: dffq_1 clocked from the pin ui_in[5]',
+                           ['obs0, obs1 buffer the bench\'s early edge on ui_in[5] into early_clk; the flip-flop samples '
+                            'selected_q at that edge, a time d after capture.'],
+                           flatten([top['obs0'], top['obs1'], top['early_observer']]), ['selected_q', 'ui_in[5]'],
+                           ['early_q', 'early_clk'], ['early_clk_b'])
     B['data_and_capture'] = ('data input buffers and capture drivers', ['data0, data1: ui_in[6] to data_local. cap0, cap1: capture to capture_local.'],
                              flatten([top['data0'], top['data1'], top['cap0'], top['cap1']]),
                              ['ui_in[6]', 'capture'], ['data_local', 'capture_local'], ['data_b', 'capture_b'])

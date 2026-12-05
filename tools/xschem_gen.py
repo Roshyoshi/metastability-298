@@ -277,33 +277,23 @@ def master_blocks():
     add('capture_drivers', 'Capture-edge drivers', 'Capture edge')
     add('duts', 'Four flip-flops under test', 'Flip-flops under test')
     add('selector', 'Selector (one of four flip-flop outputs)', 'Selector')
-    add('delay', 'Adjustable delay: isolation buffer + current-starved delay line', 'Adjustable delay')
-    add('early_observer', 'Early observer (sample at delay d)', 'Early observer')
+    add('early_observer', 'Early observer, clocked from the pin ui_in[5]', 'Early observer')
     add('monitors', 'Clock monitor buffers to uio_out[4], uio_out[5]', 'Hold results + readout')
     add('pin_drivers', 'Constant outputs: ena buffers for uio_oe[5:1], tie-low cells for the unused outputs', 'Hold results + readout')
     for box, i in BM.TOP:
         blk = {'data0': 'data_input', 'data1': 'data_input', 'cap0': 'capture_drivers', 'cap1': 'capture_drivers',
-               'u_dut1': 'duts', 'select_dut': 'selector', 'iso0': 'delay', 'iso1': 'delay', 'ant_ctrl': 'delay',
-               'early_observer': 'early_observer'}.get(i['name'], 'pin_drivers' if i in BM.PIN_DRIVERS else 'monitors')
+               'u_dut1': 'duts', 'select_dut': 'selector', 'obs0': 'early_observer',
+               'obs1': 'early_observer', 'early_observer': 'early_observer'}.get(i['name'], 'pin_drivers' if i in BM.PIN_DRIVERS else 'monitors')
         blocks[blk]['insts'].append((i['name'], 'cell', cellref(i['cell']), dict(i['conns'])))
     for box, name, sub, nets in BM.TOP_SUB:
-        if sub.startswith('meta_dut'):
-            blocks['duts']['insts'].append((name, 'block', sub, dict(zip(['d', 'clk', 'q'], nets))))
-        else:
-            blocks['delay']['insts'].append((name, 'block', 'delay_line', dict(zip(['launch', 'control', 'sample_clk'], nets))))
-    # DUT sub-blocks and the delay line itself
+        blocks['duts']['insts'].append((name, 'block', sub, dict(zip(['d', 'clk', 'q'], nets))))
+    # DUT sub-blocks
     for sub, insts in BM.DUT_SUBCKTS.items():
         add(sub, {'meta_dut_baseline': 'NAND flip-flop, baseline (forward nand2_2, keeper nand2_1)',
                   'meta_dut_keeper': 'NAND flip-flop, strengthened keeper (keeper nand2_2)',
                   'meta_dut_forward': 'NAND flip-flop, strengthened forward (forward nand2_4)'}[sub], 'Flip-flops under test')
         for i in insts:
             blocks[sub]['insts'].append((i['name'], 'cell', cellref(i['cell']), dict(i['conns'])))
-    add('delay_line', 'Current-starved delay line: MP, MN, MC, timing capacitor MCT (NMOS gate capacitor, about 2 fF), '
-                      'three restoring inverters', 'Adjustable delay')
-    for d in BM.DELAY_DEVICES:
-        blocks['delay_line']['insts'].append((d['name'], 'mos', d, {'d': d['d'], 'g': d['g'], 's': d['s'], 'b': d['b']}))
-    for i in BM.DELAY_CELLS:
-        blocks['delay_line']['insts'].append((i['name'], 'cell', cellref(i['cell']), dict(i['conns'])))
     # flip-flop bank (revision of 25 Nov 2026): six blocks under the composite 'bank', the two joins at the top
     add('bank_trial_clock', 'Bank: copy of the trial clock (a and b of the controller, clocked by clk, reset by rst_n)', 'Bank')
     add('bank_capture_drivers', 'Bank: capture-edge drivers', 'Bank')
@@ -344,7 +334,7 @@ def pin_dirs(cellkind, ref):
         return ins, outs
     if cellkind == 'block':
         return {'meta_dut_baseline': (['d', 'clk'], ['q']), 'meta_dut_keeper': (['d', 'clk'], ['q']),
-                'meta_dut_forward': (['d', 'clk'], ['q']), 'delay_line': (['launch', 'control'], ['sample_clk']),
+                'meta_dut_forward': (['d', 'clk'], ['q']),
                 'meta_dut_n3ffb': (['d', 'clk'], ['q']), 'meta_dut_j3a': (['d', 'clk'], ['q'])}[ref]
     return [], []
 
@@ -406,15 +396,12 @@ DUT_PLACE = {'u_cki': (200, 330), 'u_mg1': (330, 60), 'u_mg2': (330, 210), 'u_mf
              'u_sg1': (790, 60), 'u_sg2': (790, 210), 'u_sfw': (1020, 60), 'u_skp': (1020, 210)}
 PLACE = {
     'meta_dut_baseline': DUT_PLACE, 'meta_dut_keeper': DUT_PLACE, 'meta_dut_forward': DUT_PLACE,
-    'delay_line': {'MP': (240, 60), 'MN': (240, 190), 'MC': (240, 320), 'MCT': (420, 250),
-                   'XR0': (580, 150), 'XR1': (740, 150), 'XR2': (900, 150)},
-    'delay': {'iso0': (240, 0), 'iso1': (440, 0), 'delay': (700, 0), 'ant_ctrl': (700, 160)},
     'duts': {'u_dut1': (300, 0), 'u_dut2': (300, 130), 'u_dut3': (300, 260), 'u_dut4': (300, 390)},
     'data_input': {'data0': (240, 0), 'data1': (440, 0)},
     'capture_drivers': {'cap0': (240, 0), 'cap1': (440, 0)},
     'monitors': {'monitor_capture_a': (240, 0), 'monitor_capture_b': (440, 0),
                  'monitor_early_a': (240, 130), 'monitor_early_b': (440, 130)},
-    'selector': {'select_dut': (300, 0)}, 'early_observer': {'early_observer': (300, 0)},
+    'selector': {'select_dut': (300, 0)}, 'early_observer': {'obs0': (240, 0), 'obs1': (440, 0), 'early_observer': (700, 20)},
     # controller: placed in signal order, left to right
     'trial_clock': {'a_ff': (300, 0), 'a_inv': (560, 0), 'b_ff': (820, 20)},
     'start': {'request_and': (300, 0), 'start_meta_ff': (560, 20), 'run_ff': (820, 20)},
@@ -511,15 +498,15 @@ def block_scene(name, blk, ins, outs, symref):
 
 # ------------------------------------------------------------------ writers
 HIER = OrderedDict([
-    ('chip', ['data_input', 'capture_drivers', 'delay', 'duts', 'selector', 'early_observer', 'controller', 'monitors', 'pin_drivers',
+    ('chip', ['data_input', 'capture_drivers', 'duts', 'selector', 'early_observer', 'controller', 'monitors', 'pin_drivers',
               'joins', 'bank']),
     ('controller', [b[0] for b in BM.CTRL_BLOCKS]),
     ('bank', ['bank_trial_clock', 'bank_capture_drivers', 'bank_data_input', 'bank_duts', 'bank_selector', 'bank_early_observer']),
 ])
-SUB_OF = {'meta_dut_baseline': 'duts', 'meta_dut_keeper': 'duts', 'meta_dut_forward': 'duts', 'delay_line': 'delay',
+SUB_OF = {'meta_dut_baseline': 'duts', 'meta_dut_keeper': 'duts', 'meta_dut_forward': 'duts',
           'meta_dut_n3ffb': 'bank_duts', 'meta_dut_j3a': 'bank_duts'}
 COMPOSITE_TITLE = {
-    'chip': 'tt_um_metastability_characterizer: the whole tile (GF180, 1x2 analog template)',
+    'chip': 'tt_um_metastability_characterizer: the whole tile (GF180, 1x2 custom-GDS template)',
     'controller': 'Controller (src/gf180/compact_control.v, 93 cells, 1,388 transistors), split into its eight parts',
     'bank': 'Flip-flop bank: three more flip-flops under test, their own capture copy, selector and early observer',
 }

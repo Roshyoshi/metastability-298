@@ -139,7 +139,7 @@ def netlist(sch, root, prefix, portmap, out):
             child = Path(a['schematic'].replace('@@ROOT@@', str(root))) if 'schematic' in a else Path(sym[:-4] + '.sch')
             netlist(child, root, prefix + a['name'] + '/', conn, out)
 
-PINS = {'VDPWR', 'VGND', 'clk', 'rst_n', 'ena', 'ua_0', 'ui_in_3', 'ui_in_4', 'ui_in_6', 'uio_in_6'} | \
+PINS = {'VDPWR', 'VGND', 'clk', 'rst_n', 'ena', 'ui_in_3', 'ui_in_4', 'ui_in_5', 'ui_in_6', 'uio_in_6'} | \
        {f'uo_out_{k}' for k in range(8)} | {f'uio_out_{k}' for k in range(1, 6)}
 
 def to_graph(mos, diodes=()):

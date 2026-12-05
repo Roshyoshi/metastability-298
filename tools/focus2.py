@@ -114,26 +114,6 @@ def sheets(only=None):
         ('slave inverter', devname('tn10', 'tp8'), GREY), ('output', devname('tn1', 'tp1'), GREY)],
        colours=[(('CLK', 'cki'), 'orange', 'clock'), ('ncki', 'yellow', 'inverted clock'),
                 ('net4', 'green', 'master loop node'), ('net0', 'salmon', 'master loop node (complement)')])
-    cs = [{**m, **{t: ({'control': 'ua_0'}.get(m[t], m[t])) for t in 'dgsb'}} for m in BM.DELAY_DEVICES]
-    mk('F08_current_starved_stage', 'F08  current-starved stage of the delay line: MP, MN, MC and the timing capacitor MCT',
-       ['launch rises -> MN turns on -> slow discharges through MN and MC. The gate voltage ua[0] on MC limits that current,',
-        'so ua[0] sets how fast slow falls, i.e. the delay d. MCT (gate on slow) is the charge that has to be removed.'],
-       [dict(d, show=d['name']) for d in FB.flatten([], cs)], ['launch', 'ua_0'], ['slow'],
-       [('MP: fast pull-up', cellis('MP'), GREY), ('starved pull-down MN + MC', cellis('MN', 'MC'), GREY),
-        ('MCT: timing capacitor', cellis('MCT'), GREY)],
-       colours=[('ua_0', 'magenta', 'ua[0]: analog control voltage'), ('slow', 'green', 'slow: the ramp that sets d')])
-    dl = FB.blocks()['delay_line']
-    ddev = [dict(d, rank=FB.ORDER.index(d['cell'])) for d in dl[2]]
-    dtag = {'iso0': 'i0_', 'iso1': 'i1_', 'XR0': 'r0_', 'XR1': 'r1_', 'XR2': 'r2_'}
-    ddev = shortnames([d for d in ddev if d['cell'] in dtag], dtag) + [dict(d, show=d['name']) for d in ddev if d['cell'] not in dtag]
-    mk('F09_delay_line', 'F09  the whole delay line: capture_local -> early_clk',
-       ['iso0, iso1 buffer the capture edge into launch. MP/MN/MC/MCT: the current-starved stage of F08 (ua[0] sets how fast slow falls).',
-        'XR0-XR2 square the slow ramp back into a sharp edge: early_clk, which clocks the early observer a time d after capture.'],
-       ddev, dl[3], dl[4],
-       [('isolation buffer iso0, iso1', cellis('iso0', 'iso1'), GREY), ('current-starved stage', cellis('MP', 'MN', 'MC'), GREY),
-        ('MCT', cellis('MCT'), GREY), ('restoring inverters XR0, XR1, XR2', cellis('XR0', 'XR1', 'XR2'), GREY)],
-       colours=[('capture_local', 'orange', 'capture edge in'), ('ua_0', 'magenta', 'ua[0]: control voltage'),
-                ('slow', 'green', 'slow ramp'), ('early_clk', 'yellow', 'early_clk out')])
     sel = FB.blocks()['selector']
     mk('F10_selector', 'F10  selector mux4_1: passes one of the four flip-flop outputs q[0..3] to selected_q',
        ['ui_in[3] (S0) picks one input of each pair with clocked inverters; uio_in[6] (S1) picks the pair with two transmission gates',
@@ -181,25 +161,23 @@ def sheets(only=None):
     for _box, nm_, sub, nets in BM.TOP_SUB:
         if sub.startswith('meta_dut'):
             fe.append((nm_, 'block', sub, dict(zip(['d', 'clk', 'q'], nets))))
-    fe += [cell('select_dut'), cell('iso0'), cell('iso1'),
-           ('delay', 'block', 'delay_line', {'launch': 'capture_iso', 'control': 'ua[0]', 'sample_clk': 'early_clk'}),
-           cell('early_observer'), cell('monitor_capture_a'), cell('monitor_capture_b'), cell('monitor_early_a'),
-           cell('monitor_early_b')]
+    fe += [cell('select_dut'), cell('obs0'), cell('obs1'), cell('early_observer'), cell('monitor_capture_a'),
+           cell('monitor_capture_b'), cell('monitor_early_a'), cell('monitor_early_b')]
     fcols = {'data0': 0, 'cap0': 0, 'data1': 1, 'cap1': 1, 'u_dut1': 2, 'u_dut2': 2, 'u_dut3': 2, 'u_dut4': 2,
-             'select_dut': 3, 'iso0': 4, 'iso1': 4, 'delay': 5, 'early_observer': 6, 'monitor_capture_a': 6,
-             'monitor_capture_b': 7, 'monitor_early_a': 6, 'monitor_early_b': 7}
-    order = ['data0', 'cap0', 'data1', 'cap1', 'u_dut1', 'u_dut2', 'u_dut3', 'u_dut4', 'select_dut', 'iso0', 'iso1', 'delay',
+             'select_dut': 3, 'obs0': 3, 'obs1': 4, 'early_observer': 5, 'monitor_capture_a': 5,
+             'monitor_capture_b': 6, 'monitor_early_a': 5, 'monitor_early_b': 6}
+    order = ['data0', 'cap0', 'data1', 'cap1', 'u_dut1', 'u_dut2', 'u_dut3', 'u_dut4', 'select_dut', 'obs0', 'obs1',
              'early_observer', 'monitor_capture_a', 'monitor_early_a', 'monitor_capture_b', 'monitor_early_b']
     fe.sort(key=lambda t: order.index(t[0]))
-    mg('G04_front_end', 'G04  front end (gate level): data in, capture edge, four flip-flops, selector, delay line, early sample',
+    mg('G04_front_end', 'G04  front end (gate level): data in, capture edge, four flip-flops, selector, early sample',
        ['capture (from the controller) clocks all four flip-flops at once; pins ui_in[3] and uio_in[6] pick which one the selector passes on (selected_q).',
-        'The same edge, delayed by d (set by ua[0]) in the delay line, becomes early_clk: the early observer samples selected_q then.',
+        'The bench sends a second edge on ui_in[5], a time d after capture; obs0, obs1 buffer it into early_clk, and the early observer samples selected_q then.',
         'The controller (not drawn) samples selected_q again 50 ns and 100 ns later and compares. Monitors copy both clocks to pins.'],
-       fe, ['ui_in[6]', 'capture', 'ui_in[3]', 'uio_in[6]', 'ua[0]'], ['selected_q', 'early_q', 'uio_out[4]', 'uio_out[5]'], fcols,
-       [(0, 'input buffers', GREY), (2, 'flip-flops under test: DUT1-DUT4', GREY), (3, 'selector', GREY),
-        (4, 'isolation', GREY), (5, 'delay line (F08, F09)', GREY), (6, 'early observer, monitors', GREY)],
-       colours=[(('capture', 'capture_local'), 'orange', 'capture edge'), ('early_clk', 'yellow', 'early_clk: capture delayed by d'),
-                ('ua[0]', 'magenta', 'ua[0]: delay control'), ('selected_q', 'green', 'selected_q: output of the chosen flip-flop')])
+       fe, ['ui_in[6]', 'capture', 'ui_in[3]', 'uio_in[6]', 'ui_in[5]'], ['selected_q', 'early_q', 'uio_out[4]', 'uio_out[5]'], fcols,
+       [(0, 'input buffers', GREY), (2, 'flip-flops under test: DUT1-DUT4', GREY), (3, 'selector, early-edge buffers', GREY),
+        (5, 'early observer, monitors', GREY)],
+       colours=[(('capture', 'capture_local'), 'orange', 'capture edge'), (('ui_in[5]', 'early_clk'), 'yellow', 'early edge: capture + d, from the bench'),
+                ('selected_q', 'green', 'selected_q: output of the chosen flip-flop')])
     return made
 
 if __name__ == '__main__':

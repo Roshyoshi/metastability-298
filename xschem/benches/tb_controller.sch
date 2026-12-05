@@ -25,17 +25,17 @@ C {devices/vsource.sym} -160 140 0 0 {name=vbyte value="0"}
 C {devices/lab_pin.sym} -160 110 0 0 {name=l6 lab=ui_in_0}
 C {devices/gnd.sym} -160 170 0 0 {name=gvbyte}
 C {devices/vsource.sym} -400 280 0 0 {name=vdq value="3.3"}
-C {devices/lab_pin.sym} -400 250 0 0 {name=l7 lab=selected_q}
+C {devices/lab_pin.sym} -400 250 0 0 {name=l7 lab=ctrl_q}
 C {devices/gnd.sym} -400 310 0 0 {name=gvdq}
 C {devices/vsource.sym} -280 280 0 0 {name=vea value="0"}
-C {devices/lab_pin.sym} -280 250 0 0 {name=l8 lab=early_q}
+C {devices/lab_pin.sym} -280 250 0 0 {name=l8 lab=ctrl_early}
 C {devices/gnd.sym} -280 310 0 0 {name=gvea}
 C {@@ROOT@@/blocks/controller.sym} 300 100 0 0 {name=xctrl}
 C {devices/lab_pin.sym} 220 -10 0 0 {name=l9 lab=clk}
-C {devices/lab_pin.sym} 220 10 0 0 {name=l10 lab=early_q}
-C {devices/lab_pin.sym} 220 30 0 0 {name=l11 lab=ena}
-C {devices/lab_pin.sym} 220 50 0 0 {name=l12 lab=rst_n}
-C {devices/lab_pin.sym} 220 70 0 0 {name=l13 lab=selected_q}
+C {devices/lab_pin.sym} 220 10 0 0 {name=l10 lab=ctrl_early}
+C {devices/lab_pin.sym} 220 30 0 0 {name=l11 lab=ctrl_q}
+C {devices/lab_pin.sym} 220 50 0 0 {name=l12 lab=ena}
+C {devices/lab_pin.sym} 220 70 0 0 {name=l13 lab=rst_n}
 C {devices/lab_pin.sym} 220 90 0 0 {name=l14 lab=ui_in_0}
 C {devices/lab_pin.sym} 220 110 0 0 {name=l15 lab=ui_in_4}
 C {devices/lab_pin.sym} 380 -10 0 1 {name=l16 lab=capture}

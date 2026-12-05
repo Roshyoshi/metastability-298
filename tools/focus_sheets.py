@@ -122,20 +122,6 @@ def transistor_sheets():
          ('transmission gate to slave', devname('tn9', 'tp7')),
          ('slave latch', devname('tn10', 'tp8', 'tn11', 'tn12', 'tp9', 'tp10')),
          ('output inverter', devname('tn1', 'tp1'))])
-    cs = [{**m, **{t: ({'control': 'ua_0'}.get(m[t], m[t])) for t in 'dgsb'}} for m in BM.DELAY_DEVICES]
-    made['F08_current_starved_stage'] = tsheet(
-        'F08_current_starved_stage', 'F08 current-starved stage of the delay line: MP, MN, MC and the timing capacitor MCT',
-        ['launch rises -> MN turns on -> slow discharges through MN and MC. MC\'s gate voltage ua[0] limits that current, '
-         'so ua[0] sets how fast slow falls (the delay d). MCT is the charge that has to be removed.'],
-        FB.flatten([], cs), ['launch', 'ua_0'], ['slow'], ['foot'],
-        [('MP: fast pull-up', cellis('MP')), ('starved pull-down: MN in series with MC', cellis('MN', 'MC')),
-         ('MCT: timing capacitor (gate on slow)', cellis('MCT'))])
-    dl = FB.blocks()['delay_line']
-    made['F09_delay_line'] = tsheet(
-        'F09_delay_line', 'F09 the whole delay line: capture_local -> early_clk', dl[1], dl[2], dl[3], dl[4], dl[5],
-        [('isolation buffer iso0, iso1', cellis('iso0', 'iso1')),
-         ('current-starved stage', cellis('MP', 'MN', 'MC', 'MCT')),
-         ('restorers XR0, XR1, XR2', cellis('XR0', 'XR1', 'XR2'))])
     sel = FB.blocks()['selector']
     made['F10_selector'] = tsheet(
         'F10_selector', 'F10 selector mux4_1: picks one flip-flop output', sel[1], sel[2], sel[3], sel[4], sel[5],
@@ -221,19 +207,17 @@ def gate_sheets():
     for _box, name, sub, nets in BM.TOP_SUB:
         if sub.startswith('meta_dut'):
             fe.append((name, 'block', sub, dict(zip(['d', 'clk', 'q'], nets))))
-    fe += [cell('select_dut'), cell('iso0'), cell('iso1'),
-           ('delay', 'block', 'delay_line', {'launch': 'capture_iso', 'control': 'ua[0]', 'sample_clk': 'early_clk'}),
-           cell('early_observer'), cell('monitor_capture_a'), cell('monitor_capture_b'), cell('monitor_early_a'),
-           cell('monitor_early_b')]
+    fe += [cell('select_dut'), cell('obs0'), cell('obs1'), cell('early_observer'), cell('monitor_capture_a'),
+           cell('monitor_capture_b'), cell('monitor_early_a'), cell('monitor_early_b')]
     cols = {'data0': 0, 'cap0': 0, 'data1': 1, 'cap1': 1, 'u_dut1': 2, 'u_dut2': 2, 'u_dut3': 2, 'u_dut4': 2,
-            'select_dut': 3, 'iso0': 2, 'iso1': 3, 'delay': 4, 'early_observer': 5, 'monitor_capture_a': 5,
+            'select_dut': 3, 'obs0': 3, 'obs1': 4, 'early_observer': 5, 'monitor_capture_a': 5,
             'monitor_capture_b': 6, 'monitor_early_a': 5, 'monitor_early_b': 6}
     made['G04_front_end'] = gsheet(
-        'G04_front_end', 'G04 front end (gate level, wired): data in, capture edge, four flip-flops, selector, delay line, early sample',
-        ['capture (from the controller) clocks all four flip-flops; the selector passes one output; the delay line makes '
-         'early_clk a time d later; the early observer samples the selected output then. Monitors copy both clocks to pins.'],
-        fe, ['ui_in[6]', 'capture', 'ui_in[3]', 'uio_in[6]', 'ua[0]'], ['selected_q', 'early_q', 'uio_out[4]', 'uio_out[5]'],
-        cols, [(0, 'input buffers'), (2, 'flip-flops under test'), (3, 'selector / isolation'), (4, 'delay line'),
+        'G04_front_end', 'G04 front end (gate level, wired): data in, capture edge, four flip-flops, selector, early sample',
+        ['capture (from the controller) clocks all four flip-flops; the selector passes one output; the bench sends '
+         'early_clk on ui_in[5] a time d later; the early observer samples the selected output then. Monitors copy both clocks to pins.'],
+        fe, ['ui_in[6]', 'capture', 'ui_in[3]', 'uio_in[6]', 'ui_in[5]'], ['selected_q', 'early_q', 'uio_out[4]', 'uio_out[5]'],
+        cols, [(0, 'input buffers'), (2, 'flip-flops under test'), (3, 'selector, early-edge buffers'),
                (5, 'early observer, monitors')])
     return made
 

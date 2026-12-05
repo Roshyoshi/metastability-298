@@ -1,5 +1,5 @@
 #!/bin/bash
-# Netlists the seven benches in benches/ with Xschem and runs them in ngspice. About 5 minutes.
+# Netlists the six benches in benches/ with Xschem and runs them in ngspice. About 5 minutes.
 #
 # usage: bash xschem/run_benches.sh [results folder]         (default: build/sims)
 #        RECORD=1 bash xschem/run_benches.sh                 also copies the netlists, logs and results to verification/sims
@@ -12,7 +12,7 @@ exec < /dev/null          # no tool may wait for keyboard input
 K="$(cd "$(dirname "$0")" && pwd)"
 R="${1:-$K/../build/sims}"; mkdir -p "$R"; R="$(cd "$R" && pwd)"
 PDKDIR="${PDK_ROOT:-/usr/local/share/pdk}/${PDK:-gf180mcuD}"
-BENCHES="tb_inv_balance tb_selector tb_duts tb_tau tb_delay tb_frontend tb_controller"
+BENCHES="tb_inv_balance tb_selector tb_duts tb_tau tb_frontend tb_controller"
 
 LOG="$R/run_log.txt"
 {
