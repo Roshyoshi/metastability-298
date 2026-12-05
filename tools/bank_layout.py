@@ -53,9 +53,28 @@ MACROS = {
                      'pad': {'q': (24.83, 2.56, 25.09, 2.94)}},
 }
 
-# x of the new Metal4 columns through the existing tile, chosen in the columns that are free over the whole
-# height (tools/bank_layout.py reports the clearance of each to the existing Metal4 in the plan's 'bank' entry)
-SPLICE_X = {'selected_q': 246.68, 'early_q': 270.20}      # new Via3 on the net's trunk in channel 1
+# Preferred x of the new Metal4 columns through the existing tile (new Via3 on the net's trunk in channel 1).
+# splice_x() takes the free column nearest to it that lies on the trunk; the plan's 'bank' entry reports the
+# clearance of each column to the existing Metal4.
+SPLICE_X = {'selected_q': 246.68, 'early_q': 270.20}
+
+def splice_x(m4, x0, xa, xb, others_m3, ylo, yhi, reach=40.0):
+    """x on the 0.28 + 0.56 k grid, nearest x0, for a splice's new Via3 on a trunk from xa to xb, with
+      * a Metal4 column from ylo to yhi that keeps the spacing to all Metal4 already drawn, of any net (the
+        column being cut is still labelled with the trunk's net), and
+      * where x lies off the trunk, an extension of the trunk to x that keeps the Metal3 spacing to the other
+        nets' Metal3 on the same track (others_m3: their (x1, x2))
+    within reach of the trunk. None if there is no such x."""
+    k0 = math.ceil((xa - reach - 0.28) / 0.56)
+    k1 = math.floor((xb + reach - 0.28) / 0.56)
+    for x in sorted((round(0.28 + 0.56 * k, 3) for k in range(k0, k1 + 1)),
+                    key=lambda x: (not (xa + EXT - EPS <= x <= xb - EXT + EPS), abs(x - x0))):
+        a, b = min(xa, x - EXT), max(xb, x + EXT)
+        if any(a < o2 + M4S - EPS and o1 < b + M4S - EPS for o1, o2 in others_m3):
+            continue
+        if m4.free(x - HW, ylo, x + HW, yhi, None):
+            return x
+    return None
 # pin -> (x of the column, y of the jog under the pin; None = straight down). The columns stay out of the rows of the
 # flip-flops under test (x 275.5 to 316.4 um at y 211 to 231 um) except ui_in[5], for which no free column exists
 # between the pin drops of ui_in[6] and ui_in[4]; uio_in[0] goes down over a filler cell of row F1 (x 254.80 to 255.92).
@@ -228,7 +247,7 @@ def add_bank(P):
         for n in nets:
             nets_ch[n].add(c)
 
-    # ---- Metal4 already in the tile (power stripes, the ua[0] drop, every column of the existing routing)
+    # ---- Metal4 already in the tile (power stripes, every column of the existing routing)
     m4 = M4Map(S.r['M4'])
     for xa, xb, net in LG.STRIPES:
         m4.add(xa, LG.TILE_H * 0 + 5.0, xb, 320.36, net)
@@ -258,8 +277,10 @@ def add_bank(P):
                     for pn, nn in list(inst['conns'].items()):
                         if nn == net:
                             inst['conns'][pn] = ctrl_net
-        xs = SPLICE_X[net]
         xa, xb = [(a, c_) for a, b, c_, d, n in S.r['M3'] if n == net and abs((b + d) / 2 - ty) < EPS][0]
+        others_m3 = [(a, c_) for a, b, c_, d, n in S.r['M3'] if n not in (net, ctrl_net) and abs((b + d) / 2 - ty) < EPS]
+        xs = splice_x(m4, SPLICE_X[net], xa, xb, others_m3, y_bank_floor, ty + EXT)
+        assert xs is not None, f'{net}: no free Metal4 column near its trunk in channel 1 ({xa} .. {xb})'
         if xs + EXT > xb + EPS or xs - EXT < xa - EPS:      # extend the trunk to reach the new via
             S.add('M3', min(xa, xs - EXT), ty - HW, max(xb, xs + EXT), ty + HW, net)
         S.via('V3', xs, ty, net)

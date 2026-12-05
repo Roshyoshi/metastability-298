@@ -8,9 +8,6 @@ Architecture (all coordinates in um, written to GDS in nm):
     Metal3 trunks run along channel tracks; Metal4 columns connect channels and reach the template pins
   * Metal4 power stripes VDPWR/VGND (2 um) from y = 5 um to 320.36 um; Via1-Via3 stacks tie each row's
     Metal1 rails to the stripes inside the filltie gap columns
-  * the delay line's current-starved stage is a custom cell (meta_dly_cs) derived from inv_1, whose
-    PMOS/NMOS have exactly the delay line's MP/MN sizes; the starving NMOS MC is added in series and the
-    timing capacitor MCT (an NMOS gate capacitor) sits on the slow node
 """
 import sys, math, json, itertools, re
 from collections import defaultdict, OrderedDict, Counter
@@ -19,7 +16,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_master as BM
 import lefparse as LP
-import gds
 
 CHIP = Path(__file__).resolve().parent.parent
 SC = LP.SC
@@ -58,19 +54,10 @@ def instances():
     for box, i in BM.TOP:
         out.append({'name': i['name'], 'cell': i['cell'].replace(LIB, ''), 'conns': dict(i['conns']), 'box': box.split(':')[0]})
     for box, name, sub, nets in BM.TOP_SUB:
-        if sub.startswith('meta_dut'):
-            pmap = dict(zip(['d', 'clk', 'q'], nets))
-            for i in BM.DUT_SUBCKTS[sub]:
-                conns = {p: pmap.get(n, f'{name}/{n}') for p, n in i['conns'].items()}
-                out.append({'name': f'{name}/{i["name"]}', 'cell': i['cell'].replace(LIB, ''), 'conns': conns, 'box': box, 'dut': name})
-        else:  # delay line: custom current-starved stage + three restorers
-            pmap = dict(zip(['launch', 'control', 'sample_clk'], nets))
-            out.append({'name': f'{name}/MCS', 'cell': 'meta_dly_cs', 'box': box, 'internal': {'slow': True},
-                        'conns': {'launch': pmap['launch'], 'control': pmap['control'], 'slow': f'{name}/slow'}})
-            for i in BM.DELAY_CELLS:
-                conns = {p: pmap.get(n, f'{name}/{n}') for p, n in i['conns'].items()}
-                extra = {'internal': {'I': True}, 'glue_prev': True} if i['name'] == 'XR0' else {}
-                out.append({'name': f'{name}/{i["name"]}', 'cell': i['cell'].replace(LIB, ''), 'conns': conns, 'box': box, **extra})
+        pmap = dict(zip(['d', 'clk', 'q'], nets))
+        for i in BM.DUT_SUBCKTS[sub]:
+            conns = {p: pmap.get(n, f'{name}/{n}') for p, n in i['conns'].items()}
+            out.append({'name': f'{name}/{i["name"]}', 'cell': i['cell'].replace(LIB, ''), 'conns': conns, 'box': box, 'dut': name})
     for i in BM.CTRL:
         # the controller inputs that the flip-flop bank re-connects (build_master.SPLICE) are routed on the nets
         # they had before the bank; tools/bank_layout.py splits those two nets afterwards
@@ -84,73 +71,12 @@ def instances():
             o['conns'] = {p: (n if (n in ctrl_ports or n in ('VDPWR', 'VGND')) else f'controller/{n}') for p, n in o['conns'].items()}
     return out
 
-# ------------------------------------------------------------------ cell abstracts (LEF) + the custom cell
+# ------------------------------------------------------------------ cell abstracts (LEF)
 _LEF = {}
 def lef(cell):
     if cell not in _LEF:
-        if cell == 'meta_dly_cs':
-            _LEF[cell] = DLY_LEF
-        else:
-            _LEF[cell] = LP.read_lef(cell)
+        _LEF[cell] = LP.read_lef(cell)
     return _LEF[cell]
-
-# meta_dly_cs: inv_1 geometry shifted right by 1.68 um, NMOS source becomes node foot, MC added on the left,
-# timing capacitor MCT (NMOS gate capacitor, W/L = 0.82/1.0) added on the right
-DLY_W = 6.16
-DLY_LEF = {'w': DLY_W, 'h': ROWH, 'pins': {
-    # antenna data as in the library LEFs: gate area = W x L of the gates on the pin, diff area = drain junctions
-    'launch': {'polys': [('Metal1', [(2.39, 1.2), (2.715, 1.2), (2.715, 2.2), (2.39, 2.2)])], 'dir': 'INPUT', 'use': 'signal',
-               'gate_area': 1.22 * 0.5 + 0.82 * 0.6, 'diff_area': 0.0},
-    'control': {'polys': [('Metal1', [(1.09, 1.25), (1.43, 1.25), (1.43, 1.81), (1.09, 1.81)])], 'dir': 'INPUT', 'use': 'signal',
-                'gate_area': 0.36 * 0.6, 'diff_area': 0.0},
-    'slow': {'polys': [('Metal1', [(2.945, 0.53), (3.275, 0.53), (3.275, 3.39), (2.945, 3.39)]),
-                       ('Metal1', [(4.81, 1.25), (5.15, 1.25), (5.15, 1.81), (4.81, 1.81)])], 'dir': 'OUTPUT', 'use': 'signal',
-             'gate_area': 0.82 * 1.0, 'diff_area': 0.8976},
-}, 'obs': []}
-
-def build_dly_cell():
-    """GDS cell meta_dly_cs (nm). Returns gds.Cell."""
-    src = gds.read(SC / 'inv' / f'{LIB}inv_1.gds').cells[f'{LIB}inv_1']
-    c = gds.Cell('meta_dly_cs')
-    S = 1680; W = 6160
-    full = {L['NWELL']: (-430, 1760, W + 430, 4350), L['LVPWELL']: (-430, -430, W + 430, 1760),
-            L['DUALGATE']: (-280, -280, W + 280, 4200), L['NPLUS']: (-200, -200, W + 200, 1760),
-            L['PPLUS']: (-200, 1760, W + 200, 4120), L['V5XTOR']: (0, 0, W, 3920), L['PRBND']: (0, 0, W, 3920)}
-    for (ly, dt), r in full.items():
-        c.rect(ly, dt, *r)
-    for ly, dt, pts in src.polys:
-        if (ly, dt) in full:
-            continue
-        if (ly, dt) == L['CONT'] and gds.bbox(pts) == (250, 735, 470, 955):
-            continue                               # NMOS source contact of inv_1: becomes the internal node foot
-        if (ly, dt) == L['M1'] and gds.bbox(pts)[1] == -300:
-            continue                               # VSS rail with stub to the removed contact: redrawn below
-        c.polys.append((ly, dt, [(x + S, y) for x, y in pts]))
-    # VSS rail across the whole cell, plus a stub to the MC source contact
-    c.rect(*L['M1'], 0, -300, W, 300)
-    c.rect(*L['M1'], 530, 300, 870, 690)
-    # VDD rail extension to the left edge (inv_1's VDD polygon was shifted and starts at x = 1680)
-    c.rect(*L['M1'], 0, 3620, S + 10, 4220)
-    # MC: narrow diffusion (W = 0.36 um) joined to the NMOS diffusion, L = 0.6 um gate, source contact, gate contact
-    c.rect(*L['COMP'], 520, 340, 1860, 700)
-    c.rect(*L['POLY'], 960, 120, 1560, 1710)
-    c.rect(*L['CONT'], 590, 410, 810, 630)
-    c.rect(*L['CONT'], 1150, 1420, 1370, 1640)
-    c.rect(*L['M1'], 1090, 1250, 1430, 1810)
-    # MCT: timing capacitor. NMOS W = 0.82 um (same diffusion height as inv_1's NMOS), L = 1.0 um; gate on slow
-    # (contacted above the diffusion), source and drain contacted and strapped to the VSS rail
-    c.rect(*L['COMP'], 4040, 340, 5920, 1160)
-    c.rect(*L['POLY'], 4480, 120, 5480, 1710)
-    c.rect(*L['CONT'], 4110, 735, 4330, 955)
-    c.rect(*L['CONT'], 5630, 735, 5850, 955)
-    c.rect(*L['CONT'], 4870, 1420, 5090, 1640)
-    c.rect(*L['M1'], 4810, 1250, 5150, 1810)
-    c.rect(*L['M1'], 4050, 300, 4390, 1015)
-    c.rect(*L['M1'], 5570, 300, 5910, 1015)
-    c.rect(*L['M1'], 3900, 3620, W, 4220)              # VDD rail over the capacitor section
-    for name, (x, y) in {'launch': (2550, 1700), 'control': (1260, 1530), 'slow': (3110, 1960), 'VDD': (1960, 3920), 'VSS': (1960, -80)}.items():
-        c.text(*L['M1L'], x, y, name, 0.2)
-    return c
 
 # ------------------------------------------------------------------ floorplan: rows
 X_LEFT = 150.08          # row start (site grid: 3.36 + 0.56 k)
@@ -172,10 +98,9 @@ def row_plan(insts):
     """Assign instances to rows in order. Returns list of rows, each a list of instance dicts (order = left to right)."""
     by = {i['name']: i for i in insts}
     rows = []
-    # F1: front-end services, delay line at the right end (close to ua[0] at x = 327 um)
+    # F1: front-end services; the early clock's buffers (obs0, obs1) next to the observer they drive
     f1 = ['monitor_early_b', 'monitor_early_a', 'monitor_capture_b', 'monitor_capture_a', 'data0', 'data1',
-          'u_dut1', 'select_dut', 'early_observer', 'cap0', 'cap1', 'iso0', 'iso1', 'ant_ctrl',
-          'delay/MCS', 'delay/XR0', 'delay/XR1', 'delay/XR2']
+          'u_dut1', 'select_dut', 'obs0', 'obs1', 'early_observer', 'cap0', 'cap1']
     rows.append(('F1', [by[n] for n in f1]))
     dut_order = ['u_cki', 'u_mg1', 'u_mg2', 'u_mfw', 'u_mkp', 'u_sg1', 'u_sg2', 'u_sfw', 'u_skp']
     for d in ['u_dut2', 'u_dut3', 'u_dut4']:

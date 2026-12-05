@@ -25,6 +25,7 @@ TOP_Y = 323.6           # top of the top channel (template pins start at 324.36)
 STRIPE_Y0 = 5.0         # power stripes start here (TT analog spec: y <= 10)
 STRIPE_Y1 = 320.36      # and end here (spec: y >= 315.36), lower where a pin drop sits over a stripe
 PAD = 0.22              # half size of the Metal2/Metal3 landing pads in the rail Via stacks (0.44 x 0.44)
+UA0_STUB_TOP = 4.0      # top of the Metal4 stub on the reserved analog pin ua[0]
 
 class Shapes:
     """Rectangles per layer with the net each one belongs to (um)."""
@@ -94,13 +95,8 @@ def build():
     pins_drawn = []
     for pin, net in P['chip_pin_nets'].items():
         x1, y1, x2, y2, d = P['tp'][pin]
-        xc = (x1 + x2) / 2
-        if pin == 'ua[0]':
-            ty = track_y(0, net)
-            S.add('M4', xc - 0.3, y2 - 0.1, xc + 0.3, ty + EXT, net)
-        else:
-            ty = track_y(nrows, net if net in ch[nrows]['level'] else net + '#T')
-            S.add('M4', x1, ty - EXT, x2, y1 + 0.1, net)
+        ty = track_y(nrows, net if net in ch[nrows]['level'] else net + '#T')
+        S.add('M4', x1, ty - EXT, x2, y1 + 0.1, net)
         S.add('M4', x1, y1, x2, y2, net)
         pins_drawn.append((pin, net, (x1, y1, x2, y2)))
     # every template pin is drawn (the precheck compares the pin set with the template); unused ones are open
@@ -108,6 +104,11 @@ def build():
         if pin not in P['chip_pin_nets']:
             S.add('M4', x1, y1, x2, y2, pin)
             pins_drawn.append((pin, pin, (x1, y1, x2, y2)))
+    # ua[0] is reserved for a circuit of its own in the empty lower part of the tile, not yet drawn. The precheck
+    # requires metal on a used analog pin, so a Metal4 stub runs from the pin up to UA0_STUB_TOP, below the power
+    # stripes (y = 5); it connects to nothing else.
+    x1, y1, x2, y2, d = P['tp']['ua[0]']
+    S.add('M4', x1, y1, x2, UA0_STUB_TOP, 'ua[0]')
     # ---- power stripes and rail Via stacks
     # stripes run from y = 5 to y = 320.36 (the TT analog spec asks for y <= 10 and y >= 315.36); where a used
     # pin's Metal4 drop sits over a stripe, that stripe stops 0.28 um below the drop (the router puts such a
@@ -117,7 +118,7 @@ def build():
         top = STRIPE_Y1
         for pin, pnet in P['chip_pin_nets'].items():
             x1, y1, x2, y2, d = P['tp'][pin]
-            if pin != 'ua[0]' and x2 > xa - 0.28 and x1 < xb + 0.28:
+            if x2 > xa - 0.28 and x1 < xb + 0.28:
                 ty = track_y(nrows, pnet if pnet in ch[nrows]['level'] else pnet + '#T')
                 top = min(top, round(ty - EXT - 0.28, 3))
         assert top >= 315.36, (xa, net, top)
@@ -138,12 +139,6 @@ def build():
                     S.via('V2', xs, yr, net)
                     S.add('M3', xs - PAD, yr - PAD, xs + PAD, yr + PAD, net)
                     S.via('V3', xs, yr, net)
-    # ---- delay line: Metal1 strap from the stage output (slow) to the first restorer input
-    for r, items in enumerate(P['placed']):
-        for k, (x, cell, inst) in enumerate(items):
-            if cell == 'meta_dly_cs':
-                xr0 = items[k + 1][0]
-                S.add('M1', x + 2.945, yrow[r] + 1.55, xr0 + 0.71 + 0.1, yrow[r] + 1.85, inst['conns']['slow'])
     P.update(ych=ych, yrow=yrow, heights=heights, shapes=S, pins_drawn=pins_drawn, rails=rails, y_stripe_top=y_stripe_top, stripe_top=stripe_top)
     # the flip-flop bank below the rows, its splices into channel 1 and its pin routes (tools/bank_layout.py)
     BL.add_bank(P)
@@ -157,9 +152,6 @@ def write(P):
     macros = {m['cell'] for m in BL.MACROS.values()}
     used = sorted({c for items in P['placed'] + B['placed'] for x, c, i in items} - macros)
     for c in used:
-        if c == 'meta_dly_cs':
-            lib.add(LG.build_dly_cell())
-            continue
         src = gds.read(LG.LP.cell_dir(c) / f'{LG.LIB}{c}.gds')
         for name, cell in src.cells.items():
             lib.add(cell)
@@ -168,7 +160,7 @@ def write(P):
     top = lib.add(gds.Cell(TOP))
     for r, items in enumerate(P['placed']):
         for x, c, inst in items:
-            top.ref(c if c == 'meta_dly_cs' else LG.LIB + c, nm(x), nm(P['yrow'][r]))
+            top.ref(LG.LIB + c, nm(x), nm(P['yrow'][r]))
     for r, items in enumerate(B['placed']):
         for x, c, inst in items:
             top.ref(c if c in macros else LG.LIB + c, nm(x), nm(B['yrow'][r]))

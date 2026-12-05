@@ -1,6 +1,5 @@
 {
  "geometry": [],
- "strap": [],
  "shorts": [],
  "opens": [],
  "pins_joined_inside_cell": [
@@ -12,6 +11,18 @@
   },
   {
    "instance": "bank_cap1",
+   "pin": "I",
+   "cell": "inv_12",
+   "metal1_pieces": 2
+  },
+  {
+   "instance": "cap0",
+   "pin": "I",
+   "cell": "inv_4",
+   "metal1_pieces": 2
+  },
+  {
+   "instance": "cap1",
    "pin": "I",
    "cell": "inv_12",
    "metal1_pieces": 2

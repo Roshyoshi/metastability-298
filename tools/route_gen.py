@@ -68,7 +68,7 @@ def plan():
         def pref(net):
             others = [x for x in netrows[net] if x != r]
             if net in chip_pin_nets.values():
-                others.append(-1 if net == 'ua[0]' else nrows)
+                others.append(nrows)        # every pin of the tile is on its top edge
             if not others:
                 return 'up'
             avg = sum(others) / len(others)
@@ -90,10 +90,7 @@ def plan():
     for pin, net in chip_pin_nets.items():
         x1, y1, x2, y2, d = tp[pin]
         xc = round((x1 + x2) / 2, 3)
-        if pin == 'ua[0]':
-            term[0][net].append((xc, 'F', ('pin', pin)))
-        else:
-            term[top][net].append((xc, 'F', ('pin', pin)))
+        term[top][net].append((xc, 'F', ('pin', pin)))
     vgnd_stripe = [s for s in LG.STRIPES if s[2] == 'VGND'][0]
     term[top]['VGND'].append((round((vgnd_stripe[0] + vgnd_stripe[1]) / 2, 3), 'F', ('stripe', 'VGND')))
     return dict(insts=insts, rows=rows, placed=placed, access=access, term=term, nrows=nrows, tp=tp, chip_pin_nets=chip_pin_nets)
@@ -112,7 +109,7 @@ def assign_feedthroughs(P):
         for n in nets:
             nets_ch[n].add(c)
     cols = defaultdict(list)          # x -> [(cmin, cmax)]
-    # pin drops and ua[0] occupy their columns in the top / bottom channel
+    # pin drops occupy their columns in the top channel
     reserved = []
     for pin, (x1, y1, x2, y2, d) in tp.items():
         reserved.append(((x1 + x2) / 2, x2 - x1, nrows if y1 > 100 else 0))
@@ -205,7 +202,7 @@ def route():
         if c == P['nrows']:
             for pin, net in P['chip_pin_nets'].items():
                 x1, y1, x2, y2, d = P['tp'][pin]
-                if pin != 'ua[0]' and any(x2 > a - R['Ms'] and x1 < b + R['Ms'] for a, b, n in LG.STRIPES):
+                if any(x2 > a - R['Ms'] and x1 < b + R['Ms'] for a, b, n in LG.STRIPES):
                     force.add(net)
         P['force_top'] = force if c == P['nrows'] else P.get('force_top', set())
         for attempt in range(60):

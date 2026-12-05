@@ -12,7 +12,6 @@ Geometry (GF180MCU design manual, tables 22 and 23):
   Vn.3/4    via enclosure: >= 0.00 (Metal1) / 0.01 (Metal2-4) on every side, and where a side is < 0.04 the
             two adjacent sides >= 0.06
   short     overlapping or touching shapes of different nets
-  M1 strap  the delay line's Metal1 strap against all other Metal1 of the two cells it touches
 Connectivity: union of all routing shapes, cell pins (LEF Metal1), cell rails (LEF power pins) and template
 pins; every component must carry exactly one net, and every net with two or more terminals must be one
 component. A pin that the library draws as separate Metal1 pieces (the input of inv_4 and inv_12) counts as one
@@ -212,38 +211,6 @@ def check_geometry(P, shapes):
             if a < MIN_AREA - 1e-9:
                 v('area', layer, g[0], f'{a:.4f} < {MIN_AREA}')
     return viol
-
-def check_strap(P):
-    """The delay line's Metal1 strap against the flattened Metal1 of the two cells it joins."""
-    out = []
-    straps = [s for s in P['shapes'].r['M1']]
-    lib = gds.Library('chk')
-    lib.add(LG.build_dly_cell())
-    for name, cell in gds.read(LG.LP.cell_dir('inv_1') / f'{LG.LIB}inv_1.gds').cells.items():
-        lib.add(cell)
-    for r, items in enumerate(P['placed']):
-        for k, (x, cell, inst) in enumerate(items):
-            if cell != 'meta_dly_cs':
-                continue
-            xr0 = items[k + 1][0]; yb = P['yrow'][r]
-            polys = [(x, 'meta_dly_cs', 'slow'), (xr0, LG.LIB + 'inv_1', 'I')]
-            for st in straps:
-                srect = st[:4]
-                for x0, cname, conn_pin in polys:
-                    pin_rects = [(x0 + a, yb + b, x0 + c, yb + d) for a, b, c, d in
-                                 LG.pin_rects('meta_dly_cs' if cname == 'meta_dly_cs' else 'inv_1', conn_pin)]
-                    for lay, dt, pts in lib.cells[cname].polys:
-                        if (lay, dt) != L['M1']:
-                            continue
-                        for a, b, c, d in LP.poly_to_rects([(px / 1000, py / 1000) for px, py in pts]):
-                            rr = (x0 + a, yb + b, x0 + c, yb + d)
-                            same = any(dist(rr, pr) == 0 and gap(rr, pr)[0] < 0 and gap(rr, pr)[1] < 0 for pr in pin_rects)
-                            dd = dist(srect, rr)
-                            if same:
-                                continue
-                            if dd < 0.23 - EPS:
-                                out.append({'kind': 'M1 strap', 'at': [round(t, 3) for t in rr], 'msg': f'{dd:.3f} from the strap ({cname})'})
-    return out
 
 _JOIN_CACHE = {}
 JOINED_IN_CELL = []      # pins whose Metal1 pieces are joined by the cell's own polysilicon, filled by connectivity()
@@ -451,7 +418,7 @@ def antenna(P, shapes):
     for step in range(len(order)):
         layer = order[step]
         if layer == 'M1':
-            continue                        # Metal1 of the cells is the foundry's; ours is the 4 um delay strap
+            continue                        # Metal1 is the foundry's cells' own, apart from the bank's block pads
         upto = set(order[:step + 1])
         ks = [k for k, s in enumerate(shapes) if s[0] in upto]
         parent = {k: k for k in ks}
@@ -513,19 +480,17 @@ def run():
     P = CG.build()
     shapes = collect(P)
     geo = check_geometry(P, shapes)
-    strap = check_strap(P)
     shorts, opens, ncomp = connectivity(P, shapes)
     ant = antenna(P, shapes)
-    return P, shapes, geo, strap, shorts, opens, ncomp, ant
+    return P, shapes, geo, shorts, opens, ncomp, ant
 
 if __name__ == '__main__':
-    P, shapes, geo, strap, shorts, opens, ncomp, ant = run()
+    P, shapes, geo, shorts, opens, ncomp, ant = run()
     from collections import Counter
     print('shapes:', len(shapes), ' components:', ncomp)
     print('geometry violations:', len(geo), Counter((g['kind'], g['layer']) for g in geo))
     for g in geo[:25]:
         print('  ', g)
-    print('M1 strap:', len(strap), strap[:5])
     print('shorts:', len(shorts), shorts[:5])
     print('opens:', len(opens), opens[:10])
     print('pins joined inside their cell (two Metal1 pieces on one polysilicon shape):', JOINED_IN_CELL)
@@ -535,6 +500,6 @@ if __name__ == '__main__':
     for a in worst:
         print('   ', a)
     out = LG.CHIP / 'layout' / 'drc_lite_report.json'
-    out.write_text(json.dumps({'geometry': geo, 'strap': strap, 'shorts': shorts, 'opens': opens,
+    out.write_text(json.dumps({'geometry': geo, 'shorts': shorts, 'opens': opens,
                                'pins_joined_inside_cell': JOINED_IN_CELL,
                                'antenna_over': bad, 'antenna_worst': worst}, indent=1))
