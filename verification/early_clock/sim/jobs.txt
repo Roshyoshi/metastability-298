@@ -1,0 +1,23 @@
+python3 <repo>/verification/early_clock/tools/tau.py <work>/cut.spice tau_typical.json typical:3.3:27
+python3 <repo>/verification/early_clock/tools/tau.py <work>/cut.spice tau_ss.json ss:3.0:125
+python3 <repo>/verification/early_clock/tools/tau.py <work>/cut.spice tau_ff.json ff:3.6:-40
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 1 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 1 fall
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 2 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 2 fall
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 3 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 3 fall
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 4 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 4 fall
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n1 rise
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n1 fall
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n2 rise
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n2 fall
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n3 rise
+python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post typical 3.3 27 n3 fall
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 2 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 2 rise
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 2 fall
+python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 2 fall
+python3 <repo>/verification/early_clock/tools/tchar.py <work>/cut.spice tchar post typical 3.3 27 2 rise
+python3 <repo>/verification/early_clock/tools/tchar.py <work>/cut.spice tchar post typical 3.3 27 2 fall

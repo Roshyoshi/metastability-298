@@ -1,0 +1,58 @@
+RESULT ss_3.0_125.0|dut2|p tau=258.967 ps (ta 884.72, tb 1779.35, node ends at 3.00 V, balance 1.31746 V) 19 s
+RESULT ff_3.6_-40.0|dut2|p tau=82.444 ps (ta 282.83, tb 567.64, node ends at 3.60 V, balance 1.57284 V) 20 s
+RESULT typical_3.3_27.0|dut2|p tau=136.176 ps (ta 464.90, tb 935.34, node ends at 3.30 V, balance 1.44214 V) 20 s
+RESULT ff_3.6_-40.0|dut2|m tau=82.403 ps (ta 282.24, tb 566.90, node ends at 0.00 V, balance 1.57284 V) 21 s
+RESULT ss_3.0_125.0|dut2|m tau=258.862 ps (ta 888.26, tb 1782.52, node ends at 0.00 V, balance 1.31746 V) 26 s
+RESULT typical_3.3_27.0|dut2|m tau=136.112 ps (ta 467.77, tb 937.98, node ends at 0.00 V, balance 1.44214 V) 30 s
+RESULT ff_3.6_-40.0|dut3|p tau=68.981 ps (ta 236.61, tb 474.91, node ends at 3.60 V, balance 1.57284 V) 26 s
+RESULT ss_3.0_125.0|dut3|p tau=216.658 ps (ta 744.93, tb 1493.40, node ends at 3.00 V, balance 1.31746 V) 36 s
+RESULT typical_3.3_27.0|dut3|p tau=113.904 ps (ta 392.16, tb 785.65, node ends at 3.30 V, balance 1.44214 V) 36 s
+RESULT ff_3.6_-40.0|dut3|m tau=68.980 ps (ta 237.11, tb 475.41, node ends at 0.00 V, balance 1.57284 V) 38 s
+RESULT ss_3.0_125.0|dut3|m tau=216.647 ps (ta 741.97, tb 1490.40, node ends at 0.00 V, balance 1.31746 V) 30 s
+RESULT typical_3.3_27.0|dut3|m tau=113.901 ps (ta 389.70, tb 783.18, node ends at 0.00 V, balance 1.44214 V) 32 s
+RESULT ss_3.0_125.0|dut4|p tau=309.732 ps (ta 1034.39, tb 2104.39, node ends at 3.00 V, balance 1.31746 V) 20 s
+RESULT ff_3.6_-40.0|dut4|p tau=98.858 ps (ta 333.66, tb 675.17, node ends at 3.60 V, balance 1.57284 V) 30 s
+RESULT typical_3.3_27.0|dut4|p tau=163.193 ps (ta 543.22, tb 1106.98, node ends at 3.30 V, balance 1.44214 V) 26 s
+RESULT ss_3.0_125.0|dut4|m tau=309.715 ps (ta 1047.75, tb 2117.69, node ends at 0.00 V, balance 1.31746 V) 25 s
+RESULT ff_3.6_-40.0|dut4|m tau=98.850 ps (ta 331.28, tb 672.77, node ends at 0.00 V, balance 1.57284 V) 30 s
+RESULT typical_3.3_27.0|dut4|m tau=163.190 ps (ta 554.45, tb 1118.20, node ends at 0.00 V, balance 1.44214 V) 22 s
+RESULT ss_3.0_125.0|n3|p tau=216.463 ps (ta 744.57, tb 1492.36, node ends at 3.00 V, balance 1.31746 V) 32 s
+RESULT ff_3.6_-40.0|n3|p tau=68.937 ps (ta 236.49, tb 474.64, node ends at 3.60 V, balance 1.57284 V) 28 s
+RESULT typical_3.3_27.0|n3|p tau=113.848 ps (ta 392.02, tb 785.32, node ends at 3.30 V, balance 1.44214 V) 36 s
+RESULT ss_3.0_125.0|n3|m tau=216.473 ps (ta 741.57, tb 1489.40, node ends at 0.00 V, balance 1.31746 V) 36 s
+RESULT ff_3.6_-40.0|n3|m tau=68.937 ps (ta 237.00, tb 475.15, node ends at 0.00 V, balance 1.57284 V) 41 s
+RESULT typical_3.3_27.0|n3|m tau=113.845 ps (ta 389.52, tb 782.81, node ends at 0.00 V, balance 1.44214 V) 40 s
+RESULT ss_3.0_125.0|n1|p tau=62.062 ps (ta 212.50, tb 426.90, node ends at 3.00 V, balance 1.38371 V) 39 s
+RESULT ff_3.6_-40.0|n1|p tau=27.591 ps (ta 95.50, tb 190.82, node ends at 3.60 V, balance 1.66756 V) 40 s
+RESULT typical_3.3_27.0|n1|p tau=39.157 ps (ta 135.26, tb 270.53, node ends at 3.30 V, balance 1.51710 V) 41 s
+RESULT ss_3.0_125.0|n1|m tau=62.066 ps (ta 214.69, tb 429.11, node ends at 0.00 V, balance 1.38371 V) 41 s
+RESULT ff_3.6_-40.0|n1|m tau=27.590 ps (ta 94.48, tb 189.80, node ends at 0.00 V, balance 1.66756 V) 40 s
+RESULT typical_3.3_27.0|n1|m tau=39.156 ps (ta 134.30, tb 269.57, node ends at 0.00 V, balance 1.51710 V) 40 s
+RESULT ss_3.0_125.0|n2|p tau=46.093 ps (ta 159.19, tb 318.42, node ends at 3.00 V, balance 1.07218 V) 41 s
+RESULT ff_3.6_-40.0|n2|p tau=19.370 ps (ta 66.85, tb 133.76, node ends at 3.60 V, balance 1.18017 V) 41 s
+RESULT typical_3.3_27.0|n2|p tau=28.284 ps (ta 97.64, tb 195.35, node ends at 3.30 V, balance 1.13419 V) 41 s
+RESULT ss_3.0_125.0|n2|m tau=46.093 ps (ta 159.09, tb 318.32, node ends at 0.00 V, balance 1.07218 V) 37 s
+RESULT ff_3.6_-40.0|n2|m tau=19.370 ps (ta 66.91, tb 133.83, node ends at 0.00 V, balance 1.18017 V) 38 s
+RESULT typical_3.3_27.0|n2|m tau=28.284 ps (ta 97.68, tb 195.39, node ends at 0.00 V, balance 1.13419 V) 42 s
+RESULT floor_post_typical_3.3_27.0_d1fall: floor d = 2484.1 .. 2484.5 ps (x = 2411.1 .. 2411.6 ps after the start of the capture ramp); arrival 2149.5 ps; 16 simulations, 1287 s
+RESULT floor_post_ss_3.0_125.0_d2rise: bracket fails (event at x=3e-10: True; at x=7.5e-09: True)
+RESULT floorbank_post_typical_3.3_27.0_n2rise: floor t = 1577.2 .. 1577.6 ps (x = 1572.6 .. 1573.0 ps after the start of the capture ramp); arrival 1515.8 ps; 16 simulations, 1472 s
+RESULT floorbank_post_typical_3.3_27.0_n1fall: floor t = 1716.2 .. 1716.6 ps (x = 1711.5 .. 1711.9 ps after the start of the capture ramp); arrival 1319.4 ps; 16 simulations, 1482 s
+RESULT floor_post_typical_3.3_27.0_d4fall: floor d = 2296.8 .. 2297.3 ps (x = 2223.9 .. 2224.4 ps after the start of the capture ramp); arrival 1953.3 ps; 16 simulations, 1485 s
+RESULT floor_post_typical_3.3_27.0_d2fall: floor d = 2158.4 .. 2158.9 ps (x = 2085.5 .. 2085.9 ps after the start of the capture ramp); arrival 1824.0 ps; 16 simulations, 1490 s
+RESULT floorbank_post_typical_3.3_27.0_n1rise: floor t = 1158.4 .. 1158.8 ps (x = 1153.7 .. 1154.1 ps after the start of the capture ramp); arrival 1097.4 ps; 16 simulations, 1502 s
+RESULT floor_post_typical_3.3_27.0_d3rise: floor d = 1708.9 .. 1709.3 ps (x = 1636.4 .. 1636.8 ps after the start of the capture ramp); arrival 1677.9 ps; 16 simulations, 1508 s
+RESULT floor_post_typical_3.3_27.0_d2rise: floor d = 1575.8 .. 1576.3 ps (x = 1503.2 .. 1503.7 ps after the start of the capture ramp); arrival 1544.5 ps; 16 simulations, 1511 s
+RESULT floor_post_typical_3.3_27.0_d4rise: floor d = 1659.7 .. 1660.2 ps (x = 1587.2 .. 1587.6 ps after the start of the capture ramp); arrival 1628.6 ps; 16 simulations, 1512 s
+RESULT floor_post_typical_3.3_27.0_d3fall: floor d = 2345.2 .. 2345.6 ps (x = 2272.3 .. 2272.7 ps after the start of the capture ramp); arrival 2002.7 ps; 16 simulations, 1536 s
+RESULT floor_post_typical_3.3_27.0_d1rise: floor d = 2074.0 .. 2074.5 ps (x = 2001.6 .. 2002.0 ps after the start of the capture ramp); arrival 2042.8 ps; 16 simulations, 1568 s
+RESULT floor_post_ss_3.0_125.0_d2fall: bracket fails (event at x=3e-10: True; at x=7.5e-09: True)
+RESULT floorbank_post_typical_3.3_27.0_n3rise: floor t = 1608.3 .. 1608.7 ps (x = 1603.6 .. 1604.0 ps after the start of the capture ramp); arrival 1546.4 ps; 16 simulations, 1436 s
+RESULT floorbank_post_typical_3.3_27.0_n3fall: floor t = 2290.7 .. 2291.0 ps (x = 2285.9 .. 2286.3 ps after the start of the capture ramp); arrival 1881.4 ps; 16 simulations, 1427 s
+RESULT floorbank_post_typical_3.3_27.0_n2fall: floor t = 2537.8 .. 2538.1 ps (x = 2533.0 .. 2533.4 ps after the start of the capture ramp); arrival 2134.2 ps; 16 simulations, 1460 s
+RESULT floor_post_ff_3.6_-40.0_d2fall: floor d = 1219.8 .. 1220.2 ps (x = 1164.8 .. 1165.3 ps after the start of the capture ramp); arrival 1049.9 ps; 16 simulations, 777 s
+RESULT floor_post_ff_3.6_-40.0_d2rise: floor d = 905.9 .. 906.3 ps (x = 851.1 .. 851.5 ps after the start of the capture ramp); arrival 900.4 ps; 16 simulations, 875 s
+RESULT post 2 rise: critical data time 3.488463548757 ns after 28 steps; 48 new simulations, 1551 s
+RESULT post 2 fall: critical data time 3.342634534650 ns after 28 steps; 48 new simulations, 1575 s
+RESULT floor_post_ss_3.0_125.0_d2rise: floor d = 3118.6 .. 3119.1 ps (x = 3008.3 .. 3008.8 ps after the start of the capture ramp); arrival 3019.3 ps; 16 simulations, 713 s
+RESULT floor_post_ss_3.0_125.0_d2fall: floor d = 4353.9 .. 4354.4 ps (x = 4242.8 .. 4243.2 ps after the start of the capture ramp); arrival 3627.8 ps; 16 simulations, 736 s

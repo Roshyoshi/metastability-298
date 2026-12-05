@@ -1,0 +1,28 @@
+## dut2: floors 1576.0 (rising) and 2158.6 ps (falling); latch tau 136.14 ps
+ordinary transition, last crossing after the capture edge: 1548.6 ps (rising), 1820.8 ps (falling)
+tail fit of the last crossing (captures at 1.5e-13 s and closer): 136.09 ps (rising, 7 points), 135.17 ps (falling, 7 points)
+crossings on the side where the new value is not taken: rising 0, falling 0
+time reference: the capture edge of the ordinary capture (ABS=1); captures whose last crossing is not later than the one before: 0 (rising), 0 (falling)
+capture edge at the flip-flop, later than in the ordinary capture when the data edge is within 1e-13 s of the critical time: -0.2 ps (rising), 0.0 ps (falling)
+straight part (local time constants within 5 % of the fit over 0.6 ns) begins at d = 3059 ps, 900 ps above the higher floor
+| d (ns) | above the higher floor (ns) | w (s) | share of rising data | events per block per MHz | local time constant (ps) |
+| --- | --- | --- | --- | --- | --- |
+| 2.20 | 0.04 | 1.44e-10 | 0.0046 | 9.47 | 40.8 |
+| 2.40 | 0.24 | 9.3e-11 | 0.0013 | 6.1 | 455.8 |
+| 2.60 | 0.44 | 6e-11 | 0.00038 | 3.93 | 457.0 |
+| 2.80 | 0.64 | 2.89e-11 | 0.00016 | 1.9 | 187.1 |
+| 3.00 | 0.84 | 8.14e-12 | 0.00011 | 0.534 | 126.2 |
+| 3.20 | 1.04 | 1.65e-12 | 0.00017 | 0.108 | 126.7 |
+| 3.40 | 1.24 | 3.56e-13 | 0.00018 | 0.0233 | 134.0 |
+| 3.60 | 1.44 | 8.18e-14 | 0.00018 | 0.00536 | 138.1 |
+| 3.80 | 1.64 | 1.92e-14 | 0.00018 | 0.00126 | 137.9 |
+| 4.00 | 1.84 | 4.47e-15 | 0.00018 | 0.000293 | 134.0 |
+| 4.20 | 2.04 | 9.94e-16 | 0.00018 | 6.51e-05 | 136.1 |
+| 4.40 | 2.24 | 2.19e-16 | 0.00019 | 1.44e-05 | 135.8 |
+| 4.60 | 2.44 | 5.1e-17 | 0.00019 | 3.34e-06 | 135.2 |
+| 4.80 | 2.64 | 1.16e-17 | 0.00019 | 7.61e-07 | 135.2 |
+| 5.00 | 2.84 | 2.65e-18 | 0.00019 | 1.73e-07 | 135.2 |
+| 5.20 | 3.04 | 6.03e-19 | 0.00019 | 3.95e-08 | 135.2 |
+| 5.40 | 3.24 | 1.37e-19 | 0.0002 | 8.99e-09 | 135.2 |
+counted time constant over d = 3.06 to 3.66 ns: 131.67 ps, 0.967 of the latch time constant
+counted time constant over d = 4.06 to 5.06 ns: 134.97 ps, 0.991 of the latch time constant

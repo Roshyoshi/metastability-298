@@ -1,0 +1,77 @@
+== Sat Dec  5 22:41:39 -00 2026  PDK directory: /home/user/metachar/pdk/gf180mcuD
+klayout  /nix/store/y7b65b6pzar2v66wjnjnlsjdql6n5wfx-klayout-0.30.14/bin/klayout
+magic    /nix/store/hd4v1iyy0ayjqm7j195n522h0nnnnd1s-magic-vlsi-8.3.703/bin/magic
+netgen   /nix/store/wc7xxj0mgyya084isazz0cs7g3zjgi48-netgen-1.5.334/bin/netgen
+ngspice  /nix/store/vcs4md2v3q60miygs3dilzv077zz6vax-ngspice-45/bin/ngspice
+python3  /usr/bin/python3
+KLayout 0.30.14
+8.3.703
+Netgen 1.5.334 compiled on Tue Dec  1 02:25:50 UTC 2026
+** ngspice-45 : Circuit level simulation program
+open_pdks e8daeda73ca8f5814dbc0b11d1d05802251a3750
+ version 1.0.594-0-ge8daeda
+ requires magic-8.3.411
+
+== 1. KLayout: GF180 rule deck (no density), then 2. antenna
+   rule deck: 2026-12-05 22:41:50 +0000: Memory Usage (1428800K) : DRC RESULT: SUCCESS (0 violations)
+   antenna  : 2026-12-05 22:41:52 +0000: Memory Usage (1409772K) : DRC RESULT: SUCCESS (0 violations)
+   violation items: 0
+
+== 3. Magic DRC (full style), extraction for LVS and parasitic extraction (rc file: /home/user/metachar/pdk/gf180mcuD/libs.tech/magic/gf180mcuD.magicrc)
+   exit 0 ; COUNT: 0
+-rw-r--r-- 1 user user  63301 Dec  5 22:41 /tmp/mc/build/layout3/tt_um_metastability_characterizer_lvs.spice
+-rw-r--r-- 1 user user 859904 Dec  5 22:41 /tmp/mc/build/layout3/tt_um_metastability_characterizer_pex.spice
+
+== 4. LVS: layout (Magic extraction) against the master netlist (setup: /home/user/metachar/pdk/gf180mcuD/libs.tech/netgen/gf180mcuD_setup.tcl)
+   exit 0
+Netlists match uniquely.
+Cell pin lists for gf180mcu_fd_sc_mcu7t5v0__mux4_1 and gf180mcu_fd_sc_mcu7t5v0__mux4_1 altered to match.
+Netlists match uniquely.
+Cell pin lists are equivalent.
+Final result: Circuits match uniquely.
+
+== 5. Pre- and post-layout simulation of the whole tile (1.6 us: reset, START, four count pulses)
+wrote /tmp/mc/build/layout3/tb_chip_pre.spice with 53 tile ports; controller nets found; front-end nets found
+wrote /tmp/mc/build/layout3/tb_chip_post.spice with 53 tile ports; controller nets found; front-end nets found
+RESULT pre first_capture_ns 177.186
+RESULT pre monitor_delay_ps_trial1 5078.27
+RESULT pre monitor_delay_ps_trial2 5078.35
+RESULT pre monitor_delay_ps_trial3 5078.35
+RESULT pre busy_V 3.3
+RESULT pre done_V 1.07827E-08
+RESULT pre fault_V 1.07827E-08
+RESULT pre events 0
+RESULT pre supply_current_avg_uA 24.5876
+RESULT pre d_trial1_ps 5080.61
+RESULT pre d_trial2_ps 5080.62
+RESULT pre d_trial3_ps 5080.62
+RESULT pre run_edge_10_90_ps 3315.04
+RESULT pre tick_n_min_V_before_first_count 3.22871
+RESULT pre b_fall_to_allow_count_ps 851.442
+RESULT pre b_rise_to_tick_n_fall_ps 166.438
+RESULT pre count_pulse_width_ns 99.7851
+RESULT pre tick_n_to_n0_ps 871.794
+RESULT pre n0_to_n1_through_inverter_ps 943.397
+RESULT pre stage_n1_fall_to_n2_rise_ps 872.548
+RESULT post first_capture_ns 178.093
+RESULT post monitor_delay_ps_trial1 4604.19
+RESULT post monitor_delay_ps_trial2 4604.69
+RESULT post monitor_delay_ps_trial3 4604.71
+RESULT post busy_V 3.30005
+RESULT post done_V -1.27219E-06
+RESULT post fault_V -1.4861E-05
+RESULT post events 0
+RESULT post supply_current_avg_uA 38.7126
+RESULT post d_trial1_ps 4602.65
+RESULT post d_trial2_ps 4603.12
+RESULT post d_trial3_ps 4603.12
+RESULT post run_edge_10_90_ps 9517.27
+RESULT post tick_n_min_V_before_first_count 3.25737
+RESULT post b_fall_to_allow_count_ps 1536.78
+RESULT post b_rise_to_tick_n_fall_ps 769.668
+RESULT post count_pulse_width_ns 99.6936
+RESULT post tick_n_to_n0_ps 1650.24
+RESULT post n0_to_n1_through_inverter_ps 1660.7
+RESULT post stage_n1_fall_to_n2_rise_ps 1767.5
+
+Done. Results: /tmp/mc/build/layout3

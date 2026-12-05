@@ -1,0 +1,20 @@
+{
+ "tag": "post",
+ "dut": 2,
+ "pol": "rise",
+ "corner": "ss",
+ "vdd": 3.0,
+ "temp": 125.0,
+ "body": "/tmp/mc/sim/cut.spice",
+ "x_floor_s": [
+  3.0083496093749997e-09,
+  3.0087890625e-09
+ ],
+ "d_floor_ps": [
+  3118.62,
+  3119.06
+ ],
+ "arrival_selected_q_ps": 3019.33,
+ "simulations": 16,
+ "wall_s": 713.5
+}
