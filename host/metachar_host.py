@@ -11,6 +11,8 @@
 #   rst_n          reset, active low
 #   ui_in[0]       byte_sel: 0 puts K[7:0] on uo_out, 1 puts K[15:8]
 #   ui_in[3]       dut_select[0]        uio_in[6]  dut_select[1]  (the RP2 drives uio[6])
+#   ui_in[5]       early_clock: one rising edge per trial from the bench, t after the clock edge
+#                  that makes the capture edge (see class EarlyEdge); it clocks the early observer
 #   ui_in[4]       start: a level. Raise it and hold it for one block; lower it to clear K, done and
 #                  fault. busy rises 200 to 400 ns after start.
 #   ui_in[6]       data_in: an asynchronous square wave from an external oscillator, or the
@@ -18,14 +20,14 @@
 #   uo_out[7:0]    one byte of the event count K
 #   uio_out[1]     busy    uio_out[2] done    uio_out[3] fault
 #   uio_out[4]     capture monitor    uio_out[5] early-sample monitor  (to the oscilloscope)
-#   ua[0]          delay_control: analog voltage, 1.0 to 1.4 V in the useful range (see class DAC)
+#   ui_in[7]       bank_enable, held low here: the controller reads DUT1 to DUT4
 #
 # A block is 65,535 trials of 200 ns, 13.107 ms. Selection {uio[6], ui[3]}: 00 DUT1 (library
 # flip-flop dffq_1), 01 DUT2 (NAND, baseline), 10 DUT3 (keeper doubled), 11 DUT4 (forward gate
 # doubled).
 #
-# Data file written by save_csv (one row per control voltage and flip-flop):
-#   V        control voltage set on ua[0] (V); record the voltmeter reading separately
+# Data file written by save_csv (one row per early-edge setting and flip-flop):
+#   t_ps     delay of the ui_in[5] edge after the clock edge, as the bench set it (ps)
 #   dut      1 to 4
 #   events   sum of K over the accepted blocks
 #   trials   65,535 x accepted blocks
@@ -44,30 +46,23 @@ CLOCK_HZ = 20_000_000
 TRIALS_PER_BLOCK = 65_535
 BLOCK_MS = 13.107                      # 65,535 x 200 ns
 DUT_CODE = {1: 0b00, 2: 0b01, 3: 0b10, 4: 0b11}
-V_CONTROL_MAX = 2.5                    # never drive ua[0] above this from the program
 
 
-class DAC:
-    """Control voltage on ua[0]. Example driver for an AD5693R (16-bit, I2C, internal 2.5 V
-    reference), powered from 3.3 V and used at gain x1, so that its output cannot exceed 2.5 V.
-    One step is 38 uV. Put an RC low-pass at the pin (for example 1 kOhm and 10 uF) and wait at
-    least 10 time constants after each change. Measure ua[0] at the board with a voltmeter of five
-    digits or more and record that reading, not the set value: near 1.2 V the delay changes by
-    about 4 ps per millivolt, and tau is 110 to 170 ps.
-    Give it the I2C bus of two free RP2 pins (see the demo board's schematic) or replace it with
-    whatever sets the voltage on the bench."""
-    ADDR = 0x4C                        # A0 low
+class EarlyEdge:
+    """The early edge on ui_in[5]: a 5 MHz square wave locked to the 20 MHz clock, whose rising edge
+    follows the clock edge that makes the capture edge by t. The RP2 cannot make it in steps of known
+    size; an FPGA's clock manager can (steps of a few tens of ps). This class only records the setting:
+    replace set() with the driver of whatever makes the edge on the bench. Only differences of t
+    enter the fit, so the delays of the pads and of the board need not be known."""
 
-    def __init__(self, i2c, vref=2.5):
-        self.i2c, self.span = i2c, vref
-        self.i2c.writeto(self.ADDR, bytes([0x40, 0x00, 0x00]))   # control: gain x1, internal reference on
+    def __init__(self):
+        self.t_ps = None
 
-    def set(self, volts):
-        if not 0.0 <= volts <= V_CONTROL_MAX:
-            raise ValueError("control voltage outside 0 to %.1f V" % V_CONTROL_MAX)
-        code = max(0, min(65535, int(round(volts / self.span * 65536))))
-        self.i2c.writeto(self.ADDR, bytes([0x30, code >> 8, code & 0xFF]))  # write and update DAC
-        return code * self.span / 65536
+    def set(self, t_ps):
+        print("set the early edge to %.1f ps after the clock edge, then press Enter" % t_ps)
+        input()
+        self.t_ps = t_ps
+        return t_ps
 
 
 @rp2.asm_pio(set_init=rp2.PIO.OUT_LOW)
@@ -86,14 +81,14 @@ def _toggle_after_capture():
 
 
 class Characterizer:
-    def __init__(self, dac=None):
+    def __init__(self, early=None):
         tt = DemoBoard.get()
         tt.mode = RPMode.ASIC_RP_CONTROL
         getattr(tt.shuttle, PROJECT).enable()
         tt.uio_oe_pico.value = 1 << 6       # the RP2 drives uio[6] only; uio[1] to uio[5] are tile outputs
-        tt.ui_in.value = 0                  # start low, byte_sel low, DUT1
+        tt.ui_in.value = 0                  # start low, byte_sel low, DUT1, bank_enable low
         tt.uio_in[6] = 0
-        self.tt, self.dac, self.sm = tt, dac, None
+        self.tt, self.early, self.sm = tt, early, None
         self.source = "async"
         self.external_data()
         tt.clock_project_PWM(CLOCK_HZ)       # may change the RP2's system clock (see toggle_data)
@@ -112,12 +107,10 @@ class Characterizer:
         self.tt.ui_in[3] = code & 1
         self.tt.uio_in[6] = (code >> 1) & 1
 
-    def set_control(self, volts, settle_ms=200):
-        if self.dac is None:
-            raise RuntimeError("no DAC configured: set ua[0] by hand and record the voltmeter reading")
-        v = self.dac.set(volts)
-        time.sleep_ms(settle_ms)
-        return v
+    def set_delay(self, t_ps):
+        if self.early is None:
+            raise RuntimeError("no early edge configured: give Characterizer an EarlyEdge")
+        return self.early.set(t_ps)
 
     def read_k(self):
         tt = self.tt
@@ -204,10 +197,10 @@ class Characterizer:
         self.source = "toggle"
 
     # ---- bring-up and measurement procedures --------------------------------------------------
-    def bringup(self, dut=2, v_short=2.5, v_long=1.0):
+    def bringup(self, dut=2, t_short=200, t_long=8000):
         """Checks that need no oscillator. Expected: constant data gives K = 0; toggled data with
-        a short delay (high control voltage) gives K = 65,535, every trial an event; toggled data
-        with a long delay gives K = 0. Times one block."""
+        a short delay t (ps) gives K = 65,535, every trial an event; toggled data with a long
+        delay gives K = 0. Times one block."""
         out = {}
         self.select(dut)
         self.hold_data(0)
@@ -215,10 +208,10 @@ class Characterizer:
         out["static"] = self.block()
         out["block_ms"] = time.ticks_diff(time.ticks_us(), t0) / 1000
         self.toggle_data()
-        if self.dac is not None:
-            self.set_control(v_short)
+        if self.early is not None:
+            self.set_delay(t_short)
             out["toggle_short_d"] = self.block()
-            self.set_control(v_long)
+            self.set_delay(t_long)
             out["toggle_long_d"] = self.block()
         else:
             out["toggle"] = self.block()
@@ -226,42 +219,41 @@ class Characterizer:
         print("bring-up:", out)
         return out
 
-    def toggle_scan(self, dut, volts, blocks_per_step=2):
-        """Toggle test: K / 65,535 falls from 1 through about 1/2 to 0 as the delay passes the
-        floors of the two directions of the data, where the flip-flop's new value stops reaching
-        the early observer in time. Fit only control voltages well below both floors (longer
-        delay). Measure the delay at each step on the oscilloscope."""
+    def toggle_scan(self, dut, delays, blocks_per_step=2):
+        """Toggle test: K / 65,535 falls from 1 through about 1/2 to 0 as the delay t (ps) passes
+        the floors of the two directions of the data, where the flip-flop's new value reaches the
+        early observer in time. Fit only delays well above both floors."""
         self.toggle_data()
         out = []
-        for v in volts:
-            self.set_control(v)
+        for t in delays:
+            t = self.set_delay(t)
             r = self.count(dut, n_blocks=blocks_per_step)
             frac = r["events"] / max(1, r["trials"])
-            out.append((v, frac))
-            print("toggle scan dut%d V=%.4f fraction %.4f" % (dut, v, frac))
+            out.append((t, frac))
+            print("toggle scan dut%d t=%.1f ps fraction %.4f" % (dut, t, frac))
         self.external_data()
         return out
 
-    def survey(self, duts, volts, min_events=200, max_blocks=300_000):
-        """Counts at each control voltage for each flip-flop in turn, with the external
+    def survey(self, duts, delays, min_events=200, max_blocks=300_000):
+        """Counts at each early-edge delay t (ps) for each flip-flop in turn, with the external
         asynchronous oscillator on ui_in[6]. Interleaving the flip-flops at each setting makes
         their ratios insensitive to drift of the delay."""
         self.external_data()
         rows = []
-        for v in volts:
-            if self.dac is not None:
-                self.set_control(v)
+        for t in delays:
+            if self.early is not None:
+                t = self.set_delay(t)
             for dut in duts:
                 r = self.count(dut, min_events=min_events, max_blocks=max_blocks)
-                r["V"] = v
+                r["t_ps"] = t
                 rows.append(r)
-                print("V=%.5f dut%d events=%d trials=%d faults=%d" % (v, dut, r["events"], r["trials"], r["faults"]))
+                print("t=%.1f ps dut%d events=%d trials=%d faults=%d" % (t, dut, r["events"], r["trials"], r["faults"]))
         return rows
 
 
 def save_csv(rows, path="survey.csv"):
     with open(path, "w") as f:
-        f.write("V,dut,events,trials,blocks,faults,source\n")
+        f.write("t_ps,dut,events,trials,blocks,faults,source\n")
         for r in rows:
-            f.write("%.6f,%d,%d,%d,%d,%d,%s\n" % (r["V"], r["dut"], r["events"], r["trials"],
+            f.write("%.1f,%d,%d,%d,%d,%d,%s\n" % (r["t_ps"], r["dut"], r["events"], r["trials"],
                                                   r["blocks"], r["faults"], r["source"]))

@@ -6,11 +6,10 @@ which the flip-flop's ordinary new value has not reached the early observer), p 
 exp(-d / tau), so the slope of ln p against d gives tau.
 
 Input:
-  survey.csv       V, dut, events, trials, ... as written by metachar_host.save_csv
-  calibration.csv  V, d_ps: the delay at each control voltage, from the oscilloscope on the two
-                   monitor pins. The monitor delay M is shorter than d by 75 to 125 ps in the
-                   post-layout simulation, and the difference grows with V; either add the simulated
-                   d - M to the measured M or carry its slope as a systematic error (about 1 %).
+  survey.csv       t_ps, dut, events, trials, ... as written by metachar_host.save_csv. t is the
+                   delay of the early edge on ui_in[5] after the clock edge, as the bench set it.
+                   d differs from t by the fixed delays of the pads, the board and the tile, so the
+                   slope against t is that against d.
 
 Method: Poisson maximum likelihood. Each count is Poisson with mean trials * exp(a - d / s); the
 fit maximises the likelihood over a and s, so settings with few or no events are used correctly.
@@ -23,22 +22,19 @@ Fit only the straight part: begin some 300 ps above the floor (the local slopes 
 pair of settings must agree within their errors) and end where the counts become too few.
 
 usage:
-  fit_tau.py survey.csv calibration.csv --dmin 2900 --dmax 4600      (delays in ps)
+  fit_tau.py survey.csv --dmin 6000 --dmax 7500      (delays t in ps)
   fit_tau.py --selftest
 """
 import argparse, csv, math
 import numpy as np
 
 
-def load(survey, calib, source="async"):
-    cal = np.array([[float(r["V"]), float(r["d_ps"])] for r in csv.DictReader(open(calib))])
-    cal = cal[np.argsort(cal[:, 0])]
+def load(survey, source="async"):
     data = {}
     for r in csv.DictReader(open(survey)):
         if r.get("source", "async") != source:
             continue
-        v = float(r["V"]); d = float(np.interp(v, cal[:, 0], cal[:, 1]))
-        data.setdefault(int(r["dut"]), []).append((d, int(r["events"]), int(r["trials"])))
+        data.setdefault(int(r["dut"]), []).append((float(r["t_ps"]), int(r["events"]), int(r["trials"])))
     return {k: sorted(v) for k, v in data.items()}
 
 
@@ -129,13 +125,13 @@ def selftest(seed=1, repeats=400):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("survey", nargs="?"); ap.add_argument("calibration", nargs="?")
+    ap.add_argument("survey", nargs="?")
     ap.add_argument("--dmin", type=float, default=-math.inf); ap.add_argument("--dmax", type=float, default=math.inf)
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         selftest(); return
-    data = load(a.survey, a.calibration)
+    data = load(a.survey)
     fits = {}
     for dut in sorted(data):
         try:

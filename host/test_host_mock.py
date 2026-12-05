@@ -152,19 +152,19 @@ import metachar_host as mh
 sys.modules["time"] = real_time
 
 
-class FakeDAC:
-    def set(self, v):
-        CHIP.short_d = v > 2.0
-        return v
+class FakeEdge:
+    def set(self, t_ps):
+        CHIP.short_d = t_ps < 1000
+        return t_ps
 
 
 def main():
     random.seed(3)
-    c = mh.Characterizer(dac=FakeDAC())
+    c = mh.Characterizer(early=FakeEdge())
     assert BOARD.clock == 20_000_000 and BOARD.uio_oe_pico.value == 0x40
 
     # Bring-up: static data -> 0; toggle, short delay -> 65,535; toggle, long delay -> 0
-    out = c.bringup(dut=2, v_short=2.5, v_long=1.0)
+    out = c.bringup(dut=2, t_short=200, t_long=8000)
     assert out["static"] == (0, 0), out
     assert out["toggle_short_d"] == (65_535, 0), out
     assert out["toggle_long_d"] == (0, 0), out
