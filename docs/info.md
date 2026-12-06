@@ -316,11 +316,13 @@ capacitor of at least 100 nF at the board pin, and record V_UA at the pin.
 **Timing.** At V_UA = 3.3 V (typical corner, layout) the new
 value of N4 reaches the bank selector 1.28 ns after its capture edge starts,
 and the early sample catches it once the `ui[5]` edge comes 1.37 ns after that
-start: 0.21 ns later than for N1, the delay of the level shifter. The level
+start with rising data, 2.32 ns with falling data: 0.21 and 0.60 ns later than
+for N1, the delay of the level shifter. The level
 shifter is slower at low V_UA (from `q` to its output, schematic: 0.17 to
 0.41 ns at 3.3 V, 0.72 to 0.90 ns at 1.2 V), so the floor moves later as V_UA
-falls; find it at each V_UA with the data toggled once per trial, as for the
-other flip-flops.
+falls (rising data: 1.37 ns at 3.3 V, 1.57 ns at 2.0 V, 1.98 ns at 1.5 V;
+falling data: 2.32 ns and 2.62 ns at 3.3 V and 2.0 V); find it at each V_UA
+with the data toggled once per trial, as for the other flip-flops.
 
 To measure N4: proceed as for a bank flip-flop with `{ui[2], ui[1]}` = 11, set
 V_UA, wait a few milliseconds for the decoupling to charge, then step *t* as

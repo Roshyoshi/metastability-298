@@ -72,9 +72,9 @@ the GDS of this revision is generated here, and every check below was run on it.
 | Blocks alone: Magic DRC of `meta_n4`, `meta_ls`, `meta_uadecap` | 0, 0, 0 | `layout/blocks_drc.txt` |
 | The generator's checks (`tools/drc_lite.py`) | no rule violation, short or open; worst antenna ratio 188 of 400 | `layout/drc_lite_report.json` |
 | The Tiny Tapeout file checks (`tools/precheck_lite.py`) | all pass, `ua[0]` connected | |
-| The Tiny Tapeout precheck (`gds` workflow on GitHub, tt-gds-action `ttgf26c`): KLayout rule deck, antenna deck and the template checks | passed on commit 2c6e65e, this layout with 10 decoupling rows in place of 30 (run 18, 6 Dec 2026); the run on the pushed commit of this layout is listed on GitHub | |
+| The Tiny Tapeout precheck (`gds` workflow on GitHub, tt-gds-action `ttgf26c`): KLayout rule deck, antenna deck and the template checks | passed on commit 2c6e65e, this layout with 10 decoupling rows in place of 30 (run 18, 6 Dec 2026); passed again on cd91b39, this layout (run 19), the commit submitted to the shuttle (pull request 115 of TinyTapeout/tinytapeout-gf-26c) | |
 | Schematics against the netlist | `tools/sch_check.py` SAME CIRCUIT, 3,066 transistors; `tools/check_focus.py` ALL SAME | |
-| Whole tile before and after layout | see Section 4, "Whole tile" | `layout/tb_chip_pre.log`, `tb_chip_post.log` |
+| Whole tile before and after layout | busy, done, fault right; *d* and controller timing as on 5 Dec; N4 through the controller: 4 of 4 events at 3.3 V, none at 0 V (Section 4) | `layout/tb_chip_pre.log`, `tb_chip_post.log`, `tb_b4_*.log` |
 
 The KLayout decks were not run here: the KLayout of Ubuntu 24.04 (0.28.16) stops in the PDK's deck, and the
 conda-forge build of 0.30.14 has no Ruby. They run in the `gds` workflow.
@@ -107,9 +107,13 @@ the early sample of the third trial takes the new value:
 | V_UA | Data | Boundary: `ui_in[5]` edge after the start of the capture ramp | *t* = `bank_cap` to `bank_obs_clk` | New value at the bank selector |
 | --- | --- | --- | --- | --- |
 | 3.3 V | rising | 1.372 to 1.375 ns | 1.344 to 1.347 ns | 1.282 ns |
+| 3.3 V | falling | 2.319 to 2.322 ns | 2.291 to 2.294 ns | 1.875 ns |
+| 2.0 V | rising | 1.565 to 1.569 ns | 1.540 to 1.543 ns | 1.478 ns |
+| 2.0 V | falling | 2.619 to 2.622 ns | 2.593 to 2.596 ns | 2.178 ns |
+| 1.5 V | rising | 1.980 to 1.983 ns | 1.956 to 1.959 ns | 1.894 ns |
 
-For N1 on the layout of 5 Dec 2026 the boundary was 1.16 ns (rising data): the level shifter adds about 0.21 ns at
-V_UA = 3.3 V.
+For N1 on the layout of 5 Dec 2026 the boundary was 1.16 ns (rising data) and 1.72 ns (falling): the level shifter
+adds about 0.21 ns and 0.60 ns at V_UA = 3.3 V, its falling output being the slower (Section 1).
 
 **Supply of N4.** The decoupling is 1.04 pF per row (16 `fillcap_16`, simulated at 1 MHz: 1.01 pF at 1.2 V, 1.04 pF
 at 3.3 V), 31 pF for the 30 rows (`sim/cdec.txt`). While its latch is held at balance, N4 draws 1.25 mA at 3.3 V,
@@ -121,9 +125,17 @@ supply (+0.4 %); held 4 ns at V_UA = 2.0 V, the supply falls to 1.982 V and τ i
 The longer an event, the lower V_UA at its end, so the count of the latest events falls a little more slowly than
 the latch's τ predicts; comparing N4 at V_UA = 3.3 V with N1 on the same chip bounds this.
 
-**Whole tile.** The benches of `layout/run_layout.sh` (reset, START and four counted trials of the whole tile, before
-and after layout, with `ua[0]` at 3.3 V) and the bench with N4 selected (`layout/make_tb_chip.py --bank 4 --ua V`)
-were started on this layout when this record was written; their results are added with the commit that follows it.
+**Whole tile** (`layout/run_layout.sh` and `layout/make_tb_chip.py`: reset, START and four counted trials of the whole
+tile, 1.6 us, typical corner; logs in `layout/`):
+
+| Run | Result |
+| --- | --- |
+| Before layout, `ui_in[7]` low (DUT2), *t* = 6 ns, `ua[0]` = 3.3 V | busy high, done and fault low, no events; *d* = 5.08 ns; every number within 0.02 ps of the record of 5 Dec (`verification/early_clock/layout/tb_chip_pre.log`); supply current 25.0 uA against 24.6 uA |
+| After layout, the same | busy high, done and fault low, no events; *d* = 4.60 ns; within 0.06 ps of the record of 5 Dec; controller timing identical to 0.05 ps; supply current 39.3 uA against 38.7 uA |
+| Before layout, bank input 11 (N4), `ua[0]` = 3.3 V, *t* = 0.2 ns | 4 events in 4 counted trials (the early sample is taken before N4's new value arrives), busy high, done and fault low |
+| Before layout, bank input 11, `ua[0]` = 0 V, *t* = 0.2 ns | no events: N4 unpowered and the level shifter held, the control of input 11; busy high, done and fault low; supply current 28.8 uA |
+
+The 0.4 to 0.6 uA more than on 5 Dec is the clock input of N4 on the bank's capture edge.
 
 ## 5. What the change does to `verification/FAILURE_SPACE.md`
 

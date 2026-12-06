@@ -521,7 +521,10 @@ rails run left to the middle pair of stripes. The two n-wells of the row are the
 to the level shifter and its output to the selector. The 30 decoupling rows lie under the bank (y = 40.8 to
 158.4 um), mirrored in pairs so that neighbours share rails; each `ua[0]` rail runs to the Metal4 column and each
 `VSS` rail is stacked onto the `VGND` stripes it crosses. Nothing above the bank changes. Checks and simulations
-are in `verification/analog_pin/README.md`.
+are in `verification/analog_pin/README.md`: Magic DRC 0, Netgen LVS unique, the Tiny Tapeout precheck on GitHub
+passed, the schematic comparison SAME; the whole-tile runs agree with those of 5 Dec, and with N4 selected the
+controller counts 4 events in 4 trials at `ua[0]` = 3.3 V and none at 0 V. N4's τ is 39.2 ps at 3.3 V (as N1),
+68.9 ps at 2.0 V and 1.72 ns at 1.2 V (typical, extracted). Submitted to the shuttle as commit cd91b39 on 5 Dec 2026 (pull request 115 of TinyTapeout/tinytapeout-gf-26c).
 
 ## Physical design
 
