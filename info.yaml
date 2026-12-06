@@ -3,7 +3,7 @@ project:
   title:        "Metastability Characterizer"
   author:       "Benjamin J. Eisenberg, Roshan Hegde"
   discord:      ""
-  description:  "Counts unresolved metastable events in six flip-flop designs on GF180 silicon"
+  description:  "Counts unresolved metastable events in six flip-flop designs on GF180 silicon, one also on a supply set from ua[0]"
   language:     "Analog"
   clock_hz:     20000000
 
@@ -49,7 +49,7 @@ pinout:
   uio[7]: ""
 
   # Analog pins
-  ua[0]: "reserved"
+  ua[0]: "N4 supply, 1.2 to 3.3 V (0 V when unused)"
   ua[1]: ""
   ua[2]: ""
   ua[3]: ""

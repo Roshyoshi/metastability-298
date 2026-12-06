@@ -51,7 +51,19 @@ MACROS = {
     'meta_dut_j3a': {'cell': 'meta_j3a', 'gds': BLOCKS / 'meta_j3a.gds', 'w': 30.32, 'x': 234.00,
                      'pins': {'d': (22.72, 2.10), 'clk': (18.20, 3.05), 'q': (24.96, 2.75)},
                      'pad': {'q': (24.83, 2.56, 25.09, 2.94)}},
+    # row BN (revision of 6 Dec 2026), below B0: N4 on the ua[0] supply, right-aligned with N1, and its level shifter on
+    # the 3.3 V supply, 4.0 um to its left (the two n-wells are at different potentials). Every pin of the row escapes
+    # upwards (pref_for). N4's pins are the Via1 of mg1.B (d), sg2.A (clk), sfw.Y (q), as in N1, and qbi.Y (qb); the
+    # level shifter's are the Via1 on its two input pads and on its output column.
+    'meta_dut_n4': {'cell': 'meta_n4', 'gds': BLOCKS / 'meta_n4.gds', 'w': 48.16, 'x': 260.96, 'row': 'BN',
+                    'pins': {'d': (5.89, 1.825), 'clk': (33.0, 1.83), 'q': (39.24, 2.24), 'qb': (45.98, 1.68)}, 'pad': {}},
+    'meta_ls': {'cell': 'meta_ls', 'gds': BLOCKS / 'meta_ls.gds', 'w': 10.96, 'x': 246.00, 'row': 'BN',
+                'pins': {'q': (2.24, 2.10), 'qb': (3.84, 2.10), 'out': (9.52, 2.80)}, 'pad': {}},
 }
+UADECAP = {'cell': 'meta_uadecap', 'gds': BLOCKS / 'meta_uadecap.gds', 'w': 153.44}
+UA_X = (325.82, 328.82)      # the Metal4 column of ua[0], as wide as the template pin, from the pin up to row BN
+UA_STACK_X = (326.82, 327.82)
+UA_GAP = 0.60                # from the bottom of the bank's lowest channel to the top of the first decoupling row
 
 # Preferred x of the new Metal4 columns through the existing tile (new Via3 on the net's trunk in channel 1).
 # splice_x() takes the free column nearest to it that lies on the trunk; the plan's 'bank' entry reports the
@@ -90,7 +102,7 @@ def macro_areas(sub):
         for d in devs:
             for role in ('g', 'd', 's'):
                 net = pmap(d[role])
-                if net in ('d', 'clk', 'q'):
+                if net in BM.sub_ports(sub):
                     if role == 'g':
                         out[net][0] += d['W'] * d['L'] * 1e12
                     else:
@@ -110,7 +122,7 @@ def macro_lef(m, sub=None):
         # a pin rectangle that admits exactly one Via1 position: the block's own Via1
         r = [(x - HV, y - HV - R['Venc']), (x + HV, y - HV - R['Venc']), (x + HV, y + HV + R['Venc']), (x - HV, y + HV + R['Venc'])]
         ga, da = areas.get(p, (0.0, 0.0))
-        pins[p] = {'polys': [('Metal1', r)], 'dir': 'OUTPUT' if p == 'q' else 'INPUT', 'use': 'signal',
+        pins[p] = {'polys': [('Metal1', r)], 'dir': 'OUTPUT' if p in ('q', 'qb', 'out') else 'INPUT', 'use': 'signal',
                    'gate_area': round(ga, 4), 'diff_area': round(da, 4)}
     return {'w': m['w'], 'h': ROWH, 'pins': pins, 'obs': []}
 
@@ -126,7 +138,7 @@ def bank_instances():
     for box, i in BM.BANK:
         out.append({'name': i['name'], 'cell': i['cell'].replace(BM.LIB, ''), 'conns': dict(i['conns']), 'box': box})
     for box, name, sub, nets in BM.BANK_SUB:
-        pmap = dict(zip(['d', 'clk', 'q'], nets))
+        pmap = dict(zip(BM.sub_ports(sub), nets))
         if sub in MACROS:
             out.append({'name': name, 'cell': MACROS[sub]['cell'], 'conns': pmap, 'box': box, 'macro': sub})
         else:
@@ -138,11 +150,13 @@ def bank_instances():
 
 DUT_ORDER = ['u_cki', 'u_mg1', 'u_mg2', 'u_mfw', 'u_mkp', 'u_sg1', 'u_sg2', 'u_sfw', 'u_skp']
 ROW_B2 = ['bank_data0', 'bank_data1', 'bank_b_ff', 'bank_a_inv', 'bank_a_ff', 'bank_cap0', 'bank_cap1']
-ROW_B3 = ['join_q', 'join_e', 'bank_observer', 'bank_obs1', 'bank_obs0', 'bank_select', 'bank_tie']
+ROW_B3 = ['join_q', 'join_e', 'bank_observer', 'bank_obs1', 'bank_obs0', 'bank_select']
 
 def bank_rows(insts):
     by = {i['name']: i for i in insts}
-    rows = [('B0', sorted([i for i in insts if i.get('macro')], key=lambda i: MACROS[i['macro']]['x'])),
+    mac = lambda row: sorted([i for i in insts if i.get('macro') and MACROS[i['macro']].get('row', 'B0') == row],
+                             key=lambda i: MACROS[i['macro']]['x'])
+    rows = [('BN', mac('BN')), ('B0', mac('B0')),
             ('B1', [by[f'bank_n3/{c}'] for c in DUT_ORDER]),
             ('B2', [by[n] for n in ROW_B2]),
             ('B3', [by[n] for n in ROW_B3])]
@@ -220,8 +234,11 @@ def add_bank(P):
         assert n in netrows, f'external net {n} has no pin in the bank'
     def pref_for(r):
         # up whenever another pin of the net lies in a higher row (or outside the bank); the drivers of the
-        # flip-flop inputs sit above the flip-flops, so their nets reach each row from above
+        # flip-flop inputs sit above the flip-flops, so their nets reach each row from above. Row BN (N4 and its level
+        # shifter) escapes upwards only: below its pins lie the blocks' own Metal2 stubs of other nets.
         def pref(net):
+            if rows[r][0] == 'BN':
+                return 'up'
             others = [x for x in netrows[net] if x != r] + ([nb] if net in EXTERNAL else [])
             if not others or max(others) > r:
                 return 'up'
@@ -443,8 +460,39 @@ def add_bank(P):
         S.add('M3', xs - PAD, yr - PAD, xs + PAD, yr + PAD, net)
         S.via('V3', xs, yr, net)
     rails = []
+    ua_stacks = []            # y of each ua[0] rail that gets a Via stack onto the ua[0] Metal4 column
+    def stack_ua(yr):
+        for xs in UA_STACK_X:
+            stack(xs, yr, 'ua[0]')
+        ua_stacks.append(yr)
     for r, items in enumerate(placed):
         yb = yb_row[r]
+        if rows[r][0] == 'BN':
+            # N4 (right): its VSS rail runs right to the VGND stripe of the right pair, its VDD rail (ua[0]) on to the
+            # ua[0] column. The level shifter (left): its rails run left to the middle pair of stripes.
+            n4 = [it for it in items if it[2]['macro'] == 'meta_dut_n4'][0]
+            ls = [it for it in items if it[2]['macro'] == 'meta_ls'][0]
+            x1 = n4[0] + MACROS['meta_dut_n4']['w']
+            (va, vb, _), = [(a, b, n) for a, b, n in LG.STRIPES if n == 'VGND' and a > x1]
+            S.add('M1', x1 - 0.1, yb - 0.30, vb + 0.5, yb + 0.30, 'VGND')
+            for xs in ((va + vb) / 2 - 0.5, (va + vb) / 2 + 0.5):
+                stack(xs, yb, 'VGND')
+            S.add('M1', x1 - 0.1, yb + ROWH - 0.30, UA_X[1], yb + ROWH + 0.30, 'ua[0]')
+            stack_ua(yb + ROWH)
+            xl = ls[0]
+            mid = [(a, b, n) for a, b, n in LG.STRIPES if b < xl - 1]
+            pa, pb, _ = max((t for t in mid if t[2] == 'VDPWR'), key=lambda t: t[0])
+            ga, gb, _ = max((t for t in mid if t[2] == 'VGND'), key=lambda t: t[0])
+            xe = min(pa, ga) - 0.5
+            S.add('M1', xe, yb - 0.30, xl + 0.1, yb + 0.30, 'VGND')
+            S.add('M1', xe, yb + ROWH - 0.30, xl + 0.1, yb + ROWH + 0.30, 'VDPWR')
+            for xs in ((pa + pb) / 2 - 0.5, (pa + pb) / 2 + 0.5):
+                stack(xs, yb + ROWH, 'VDPWR')
+            for xs in ((ga + gb) / 2 - 0.5, (ga + gb) / 2 + 0.5):
+                stack(xs, yb, 'VGND')
+            assert n4[0] - (ls[0] + MACROS['meta_ls']['w']) >= 4.0 - EPS, 'N4 and the level shifter too close'
+            rails.append((r, xe, UA_X[1], yb))
+            continue
         if items and items[0][2] is not None and items[0][2].get('macro'):
             x0 = min(it[0] for it in items)
             x1 = max(it[0] + MACROS[it[2]['macro']]['w'] for it in items)
@@ -478,8 +526,39 @@ def add_bank(P):
         for xa, xb in st:
             for xs in ((xa + xb) / 2 - 0.5, (xa + xb) / 2 + 0.5):
                 S.via('V3', xs, ys, net)
+    # ---- decoupling rows of the ua[0] rail below the bank (meta_uadecap), right-aligned with N4; rows alternate
+    # (mirrored, then upright) so that neighbouring rows share their rails. Each ua[0] rail runs right to the ua[0]
+    # column (Via stack); each VSS rail gets Via stacks on the VGND stripes it crosses.
+    xr = MACROS['meta_dut_n4']['x'] + MACROS['meta_dut_n4']['w']
+    xd = round(xr - UADECAP['w'], 3)
+    y0 = round(yb_ch[0] - UA_GAP, 3)
+    decap = []
+    for k in range(BM.UADECAP_ROWS):
+        top = y0 - ROWH * k
+        if k % 2 == 0:
+            decap.append((xd, round(top, 4), True))            # mirrored: placed at its top edge, VSS on top
+        else:
+            decap.append((xd, round(top - ROWH, 4), False))
+    vss_y = sorted({round(y0 - 2 * ROWH * j, 4) for j in range(BM.UADECAP_ROWS // 2 + 1)})
+    vdd_y = sorted({round(y0 - ROWH - 2 * ROWH * j, 4) for j in range((BM.UADECAP_ROWS + 1) // 2)})
+    # the rails are drawn over the whole row (on top of the cells' own rails), then on to the right
+    for yr in vdd_y:
+        S.add('M1', xd, yr - 0.30, UA_X[1], yr + 0.30, 'ua[0]')
+        stack_ua(yr)
+    for yr in vss_y:
+        st = [(a, b) for a, b, n in LG.STRIPES if n == 'VGND' and a > xd + 0.5]
+        S.add('M1', xd, yr - 0.30, max(b for a, b in st) + 0.5, yr + 0.30, 'VGND')
+        for a, b in st:
+            for xs in ((a + b) / 2 - 0.5, (a + b) / 2 + 0.5):
+                stack(xs, yr, 'VGND')
+    y_decap_bottom = round(y0 - ROWH * BM.UADECAP_ROWS, 4)
+    assert y_decap_bottom > 20.0
+    # ---- the ua[0] column: from the template pin up to the highest ua[0] stack
+    ytop = max(ua_stacks) + PAD
+    S.add('M4', UA_X[0], 0.0, UA_X[1], ytop, 'ua[0]')
+    assert M4Map([r_ for r_ in m4.r if r_[4] != 'ua[0]']).free(UA_X[0], 0.0, UA_X[1], ytop, 'ua[0]'), 'ua[0] column violates the spacing'
     assert yb_ch[0] > y_bank_floor
-    P['bank'] = dict(rows=rows, placed=placed, access=access, chans=chans, ych=yb_ch, yrow=yb_row, heights=heights,
+    P['bank'] = dict(decap=decap, y_decap_bottom=y_decap_bottom, ua_stacks=ua_stacks, rows=rows, placed=placed, access=access, chans=chans, ych=yb_ch, yrow=yb_row, heights=heights,
                      ft=ft, jumpers=jumpers, ext_cols=ext_cols, removed_v3=removed_v3, rails=rails, nets_ch=dict(nets_ch),
                      clearance=clear, block_vias=block_vias)
     return P
@@ -487,7 +566,7 @@ def add_bank(P):
 def gds_cells():
     """GDS cells of the hard blocks (each file holds the block and its 3.3 V library cells)."""
     out = []
-    for m in MACROS.values():
+    for m in list(MACROS.values()) + [UADECAP]:
         src = gds.read(m['gds'])
         assert m['cell'] in src.cells, f'{m["gds"]} has no cell {m["cell"]}'
         out += list(src.cells.values())

@@ -201,7 +201,8 @@ TOP_SUB = [
 #   bank_n1  N1  NAND master-slave flip-flop of 3.3 V cells (gf180mcu_as_sc_mcu7t3v3), forward and keeper nand2_4
 #   bank_n2  N2  jamb-latch flip-flop of 3.3 V transistors (j3a); only when BANK_N2 is True
 #   bank_n3  N3  copy of DUT3 (meta_dut_keeper), the same circuit through the new path
-# Bank selection {ui_in[2], ui_in[1]}: 00 N1, 01 N2, 10 N3, 11 constant 0 (a control: no events possible).
+# Bank selection {ui_in[2], ui_in[1]}: 00 N1, 01 N2, 10 N3, 11 N4 (supplied from ua[0]; with ua[0] at 0 V its level
+# shifter holds one state, so code 11 is then a constant: the control of earlier revisions).
 LIB3 = 'gf180mcu_as_sc_mcu7t3v3__'
 BANK_N2 = True
 
@@ -224,6 +225,15 @@ def nand3_dut():
     ]
 
 BANK_SUBCKTS = OrderedDict([('meta_dut_n3ffb', nand3_dut())])
+# ------------------------------------------------------------------ N4 on the analog pin (revision of 6 Dec 2026)
+# N4: the block n3ffb (N1) unchanged and an inverter that gives qb, all supplied from the analog pin ua[0] (rail and
+# n-well): the flip-flop runs at the voltage set on ua[0], about 1.2 to 3.3 V. Its q and qb reach the level shifter
+# meta_ls, which runs on the 3.3 V supply and gives the selector N4's output at 3.3 V. With ua[0] at 3.3 V, N4 is N1.
+BANK_SUBCKTS['meta_dut_n4'] = nand3_dut() + [X3('u_qbi', 'inv_2', A='q', Y='qb')]
+# meta_uadecap: one row of sixteen fillcap_16 cells (and tap cells, which hold no devices) on the ua[0] rail
+UADECAP_CELLS = 16
+BANK_SUBCKTS['meta_uadecap'] = [{'name': f'u_c{k}', 'cell': LIB3 + 'fillcap_16', 'conns': OrderedDict()} for k in range(UADECAP_CELLS)]
+UADECAP_ROWS = 10
 # N2: jamb-latch flip-flop j3a of 3.3 V transistors (L = 0.28 um), device for device as olib.build_jamb writes it for
 # the sizing 4/2/2/4 with the minimum slave (the reference netlist of the design study,
 # that the drawn block meta_j3a matched uniquely). Fields: name, drain, gate, source, bulk, model, W (um).
@@ -263,6 +273,19 @@ J3A_DEVICES = [
 ]
 BANK_DEVICE_SUBCKTS = OrderedDict([('meta_dut_j3a', [{'name': n, 'd': d, 'g': g, 's': s_, 'b': b, 'model': m, 'W': w * 1e-6,
                                                       'L': 0.28e-6, 'm': 1} for n, d, g, s_, b, m, w in J3A_DEVICES])])
+# meta_ls: level shifter from the ua[0] domain to the 3.3 V supply (tools/ls_gen.py), device for device as drawn
+LS_DEVICES = [
+    ('mn1_0', 'xa', 'q', 'VGND', 'VGND', 'nfet_03v3', 1.0), ('mn1_1', 'xa', 'q', 'VGND', 'VGND', 'nfet_03v3', 1.0),
+    ('mn2_0', 'xb', 'qb', 'VGND', 'VGND', 'nfet_03v3', 1.0), ('mn2_1', 'xb', 'qb', 'VGND', 'VGND', 'nfet_03v3', 1.0),
+    ('mp1_0', 'xa', 'xb', 'VDPWR', 'VDPWR', 'pfet_03v3', 0.3), ('mp2_0', 'xb', 'xa', 'VDPWR', 'VDPWR', 'pfet_03v3', 0.3),
+    ('mno_0', 'out', 'xa', 'VGND', 'VGND', 'nfet_03v3', 1.0), ('mpo_0', 'out', 'xa', 'VDPWR', 'VDPWR', 'pfet_03v3', 1.38),
+]
+BANK_DEVICE_SUBCKTS['meta_ls'] = [{'name': n, 'd': d, 'g': g, 's': s_, 'b': b, 'model': m, 'W': w * 1e-6, 'L': 0.28e-6, 'm': 1}
+                                  for n, d, g, s_, b, m, w in LS_DEVICES]
+# ports of the subcircuits (besides the supplies VDPWR VGND)
+SUB_PORTS = {'meta_dut_n4': ['d', 'clk', 'q', 'qb'], 'meta_ls': ['q', 'qb', 'out'], 'meta_uadecap': []}
+def sub_ports(sub):
+    return SUB_PORTS.get(sub, ['d', 'clk', 'q'])
 BANK_ZERO = 'bank_zero'          # the tie-low net on the selector inputs without a flip-flop
 BANK = [
     ('Bank: trial clock copy', X('bank_a_ff', 'dffq_1', D='bank_b', CLK='clk', Q='bank_a')),
@@ -273,8 +296,7 @@ BANK = [
     ('Bank: data input', X('bank_data0', 'inv_2', I='uio_in[0]', ZN='bank_data_b')),
     ('Bank: data input', X('bank_data1', 'inv_2', I='bank_data_b', ZN='bank_data')),
     ('Bank: selector', X('bank_select', 'mux4_1', I0='bank_q[0]', I1='bank_q[1]' if BANK_N2 else BANK_ZERO,
-                         I2='bank_q[2]', I3=BANK_ZERO, S0='ui_in[1]', S1='ui_in[2]', Z='bank_selected_q')),
-    ('Bank: selector', X('bank_tie', 'tiel', ZN=BANK_ZERO)),
+                         I2='bank_q[2]', I3='bank_q[3]', S0='ui_in[1]', S1='ui_in[2]', Z='bank_selected_q')),
     ('Bank: early observer', X('bank_obs0', 'inv_1', I='ui_in[5]', ZN='bank_obs_b')),
     ('Bank: early observer', X('bank_obs1', 'inv_2', I='bank_obs_b', ZN='bank_obs_clk')),
     ('Bank: early observer', X('bank_observer', 'dffq_1', D='bank_selected_q', CLK='bank_obs_clk', Q='bank_early_q')),
@@ -285,7 +307,13 @@ BANK_SUB = [
     ('Bank: flip-flops under test', 'bank_n1', 'meta_dut_n3ffb', ['bank_data', 'bank_cap', 'bank_q[0]']),
 ] + ([('Bank: flip-flops under test', 'bank_n2', 'meta_dut_j3a', ['bank_data', 'bank_cap', 'bank_q[1]'])] if BANK_N2 else []) + [
     ('Bank: flip-flops under test', 'bank_n3', 'meta_dut_keeper', ['bank_data', 'bank_cap', 'bank_q[2]']),
+    ('Bank: N4 on ua[0]', 'bank_n4', 'meta_dut_n4', ['bank_data', 'bank_cap', 'bank_n4_q', 'bank_n4_qb']),
+    ('Bank: N4 on ua[0]', 'bank_ls', 'meta_ls', ['bank_n4_q', 'bank_n4_qb', 'bank_q[3]']),
 ]
+# decoupling rows on the ua[0] rail, below the bank
+UA_SUB = [('Bank: N4 on ua[0]', f'ua_decap{k}', 'meta_uadecap', []) for k in range(UADECAP_ROWS)]
+# supply of each subcircuit instance (default VDPWR)
+SUB_SUPPLY = {'bank_n4': 'ua[0]', **{name: 'ua[0]' for _, name, _, _ in UA_SUB}}
 # The layout of the existing part of the tile is generated exactly as before the bank: its router sees the two
 # controller inputs on the nets they had (selected_q, early_q). tools/bank_layout.py then splits each of these
 # two nets where its Metal4 column leaves channel 1, so that the controller side becomes the join output.
@@ -332,11 +360,11 @@ def write_cdl():
         L.append(f'.include ../pdk_cells/cdl/{c}.cdl')
     L.append('')
     for name, insts in list(DUT_SUBCKTS.items()) + list(BANK_SUBCKTS.items()):
-        L.append(f'.SUBCKT {name} d clk q VDPWR VGND')
+        L.append(f'.SUBCKT {name} ' + ' '.join(sub_ports(name) + ['VDPWR', 'VGND']))
         L += [cell_line(i) for i in insts]
         L += ['.ENDS', '']
     for name, devs in BANK_DEVICE_SUBCKTS.items():
-        L.append(f'.SUBCKT {name} d clk q VDPWR VGND')
+        L.append(f'.SUBCKT {name} ' + ' '.join(sub_ports(name) + ['VDPWR', 'VGND']))
         L += [dev_line(d) for d in devs]
         L += ['.ENDS', '']
     L.append(f'.SUBCKT {CTRL_NAME} ' + ' '.join(CTRL_PORTS) + ' VDPWR VGND')
@@ -353,7 +381,10 @@ def write_cdl():
     for _, i in BANK:
         L.append(cell_line(i))
     for _, name, sub, nets in BANK_SUB:
-        L.append(f'X{name} ' + ' '.join(nets) + f' VDPWR VGND {sub}')
+        L.append(f'X{name} ' + ' '.join(nets) + f' {SUB_SUPPLY.get(name, "VDPWR")} VGND {sub}')
+    L.append('* Decoupling of the ua[0] rail (supply of N4)')
+    for _, name, sub, nets in UA_SUB:
+        L.append(f'X{name} ' + ' '.join(nets) + f' {SUB_SUPPLY.get(name, "VDPWR")} VGND {sub}')
     L += ['.ENDS', '']
     (OUT / 'chip.cdl').write_text('\n'.join(L))
 
@@ -376,7 +407,7 @@ def write_inventory():
         add(i['box'], f'{CTRL_NAME}/{i["block"]}', f'controller/{i["name"]}', i['cell'])
     for box, i in BANK:
         add(box, 'bank', i['name'], i['cell'])
-    for box, name, sub, _ in BANK_SUB:
+    for box, name, sub, _ in BANK_SUB + UA_SUB:
         if sub in BANK_DEVICE_SUBCKTS:
             for d in BANK_DEVICE_SUBCKTS[sub]:
                 rows.append({'flow_box': box, 'block': sub, 'instance': f'{name}/{d["name"]}', 'cell': d['model'] + ' (custom)', 'transistors': 1})

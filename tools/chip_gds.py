@@ -25,7 +25,6 @@ TOP_Y = 323.6           # top of the top channel (template pins start at 324.36)
 STRIPE_Y0 = 5.0         # power stripes start here (TT analog spec: y <= 10)
 STRIPE_Y1 = 320.36      # and end here (spec: y >= 315.36), lower where a pin drop sits over a stripe
 PAD = 0.22              # half size of the Metal2/Metal3 landing pads in the rail Via stacks (0.44 x 0.44)
-UA0_STUB_TOP = 4.0      # top of the Metal4 stub on the reserved analog pin ua[0]
 
 class Shapes:
     """Rectangles per layer with the net each one belongs to (um)."""
@@ -104,11 +103,8 @@ def build():
         if pin not in P['chip_pin_nets']:
             S.add('M4', x1, y1, x2, y2, pin)
             pins_drawn.append((pin, pin, (x1, y1, x2, y2)))
-    # ua[0] is reserved for a circuit of its own in the empty lower part of the tile, not yet drawn. The precheck
-    # requires metal on a used analog pin, so a Metal4 stub runs from the pin up to UA0_STUB_TOP, below the power
-    # stripes (y = 5); it connects to nothing else.
-    x1, y1, x2, y2, d = P['tp']['ua[0]']
-    S.add('M4', x1, y1, x2, UA0_STUB_TOP, 'ua[0]')
+    # ua[0] supplies N4 and its decoupling rows (revision of 6 Dec 2026): its Metal4 column from the pin up to them is
+    # drawn by tools/bank_layout.py
     # ---- power stripes and rail Via stacks
     # stripes run from y = 5 to y = 320.36 (the TT analog spec asks for y <= 10 and y >= 315.36); where a used
     # pin's Metal4 drop sits over a stripe, that stripe stops 0.28 um below the drop (the router puts such a
@@ -164,6 +160,8 @@ def write(P):
     for r, items in enumerate(B['placed']):
         for x, c, inst in items:
             top.ref(c if c in macros else LG.LIB + c, nm(x), nm(B['yrow'][r]))
+    for x, y, mir in B['decap']:
+        top.ref(BL.UADECAP['cell'], nm(x), nm(y), mirror=mir)
     for layer, rects in P['shapes'].r.items():
         for x1, y1, x2, y2, net in rects:
             top.rect(*L[layer], nm(x1), nm(y1), nm(x2), nm(y2))
@@ -202,7 +200,7 @@ def write_lef(P):
             if n == net:
                 L_.append(f'        RECT {xa:.3f} {STRIPE_Y0:.3f} {xb:.3f} {yt:.3f} ;')
         L_ += ['    END', f'  END {net}']
-    y0 = round(min(P['ych'][0], P['bank']['ych'][0]), 3)
+    y0 = round(min(P['ych'][0], P['bank']['ych'][0], P['bank']['y_decap_bottom']), 3)
     L_ += ['  OBS']
     for lay in ('Metal1', 'Metal2', 'Metal3'):
         L_ += [f'    LAYER {lay} ;', f'      RECT {LG.X_LEFT - 1:.3f} {y0:.3f} {LG.TILE_W - 1:.3f} {TOP_Y:.3f} ;']

@@ -1,4 +1,8 @@
 * Pre-layout simulation netlist of tt_um_metastability_characterizer (generated; PDK cell subcircuits with junction geometry)
+.SUBCKT gf180mcu_as_sc_mcu7t3v3__fillcap_16 VDD VNW VPW VSS
+X_M0 a_126_406# a_28_498# VSS VPW nfet_03v3 W=9.9e-07 L=7.75e-06 ad=4.356e-13 as=4.851e-13 pd=2.86e-06 ps=2.96e-06
+X_M1 VDD a_126_406# a_28_498# VNW pfet_03v3 W=1.09e-06 L=7.75e-06 ad=4.796e-13 as=5.341e-13 pd=3.06e-06 ps=3.16e-06
+.ENDS
 .SUBCKT gf180mcu_as_sc_mcu7t3v3__inv_2 VDD VNW VPW VSS Y A
 X_M0 VDD A Y VNW pfet_03v3 W=1.38e-06 L=2.8e-07 ad=6.072e-13 as=3.588e-13 pd=3.64e-06 ps=1.9e-06
 X_M1 Y A VSS VPW nfet_03v3 W=1e-06 L=2.8e-07 ad=2.6e-13 as=4.4e-13 pd=1.52e-06 ps=2.88e-06
@@ -355,6 +359,38 @@ Xu_sfw VDPWR VDPWR VGND VGND q sqb s1 gf180mcu_as_sc_mcu7t3v3__nand2_2
 Xu_skp VDPWR VDPWR VGND VGND sqb q s2 gf180mcu_as_sc_mcu7t3v3__nand2_2
 .ENDS
 
+.SUBCKT meta_dut_n4 d clk q qb VDPWR VGND
+Xu_cki VDPWR VDPWR VGND VGND clkn clk gf180mcu_as_sc_mcu7t3v3__inv_2
+Xu_mg1 VDPWR VDPWR VGND VGND g1 d clkn gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_mg2 VDPWR VDPWR VGND VGND g2 g1 clkn gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_mfw VDPWR VDPWR VGND VGND mq g1 mqb gf180mcu_as_sc_mcu7t3v3__nand2_4
+Xu_mkp VDPWR VDPWR VGND VGND mqb g2 mq gf180mcu_as_sc_mcu7t3v3__nand2_4
+Xu_sg1 VDPWR VDPWR VGND VGND s1 mq clk gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_sg2 VDPWR VDPWR VGND VGND s2 s1 clk gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_sfw VDPWR VDPWR VGND VGND q sqb s1 gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_skp VDPWR VDPWR VGND VGND sqb q s2 gf180mcu_as_sc_mcu7t3v3__nand2_2
+Xu_qbi VDPWR VDPWR VGND VGND qb q gf180mcu_as_sc_mcu7t3v3__inv_2
+.ENDS
+
+.SUBCKT meta_uadecap VDPWR VGND
+Xu_c0 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c1 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c2 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c3 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c4 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c5 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c6 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c7 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c8 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c9 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c10 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c11 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c12 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c13 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c14 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+Xu_c15 VDPWR VDPWR VGND VGND gf180mcu_as_sc_mcu7t3v3__fillcap_16
+.ENDS
+
 .SUBCKT meta_dut_j3a d clk q VDPWR VGND
 XMckin_0 ckb clk VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
 XMckip_0 ckb clk VDPWR VDPWR pfet_03v3 w=1.38e-06 l=2.8e-07 ad=6.9e-13 as=6.9e-13 pd=3.76e-06 ps=3.76e-06
@@ -388,6 +424,17 @@ XMqon_0 q sb VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps
 XMqop_0 q sb VDPWR VDPWR pfet_03v3 w=1.38e-06 l=2.8e-07 ad=6.9e-13 as=6.9e-13 pd=3.76e-06 ps=3.76e-06
 XMqdn_0 qn s VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
 XMqdp_0 qn s VDPWR VDPWR pfet_03v3 w=1.38e-06 l=2.8e-07 ad=6.9e-13 as=6.9e-13 pd=3.76e-06 ps=3.76e-06
+.ENDS
+
+.SUBCKT meta_ls q qb out VDPWR VGND
+XMmn1_0 xa q VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
+XMmn1_1 xa q VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
+XMmn2_0 xb qb VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
+XMmn2_1 xb qb VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
+XMmp1_0 xa xb VDPWR VDPWR pfet_03v3 w=3e-07 l=2.8e-07 ad=1.5e-13 as=1.5e-13 pd=1.6e-06 ps=1.6e-06
+XMmp2_0 xb xa VDPWR VDPWR pfet_03v3 w=3e-07 l=2.8e-07 ad=1.5e-13 as=1.5e-13 pd=1.6e-06 ps=1.6e-06
+XMmno_0 out xa VGND VGND nfet_03v3 w=1e-06 l=2.8e-07 ad=5e-13 as=5e-13 pd=3e-06 ps=3e-06
+XMmpo_0 out xa VDPWR VDPWR pfet_03v3 w=1.38e-06 l=2.8e-07 ad=6.9e-13 as=6.9e-13 pd=3.76e-06 ps=3.76e-06
 .ENDS
 
 .SUBCKT compact_control clk20 rst_n ena start q_selected early_e byte_sel capture busy done fault result_byte[0] result_byte[1] result_byte[2] result_byte[3] result_byte[4] result_byte[5] result_byte[6] result_byte[7] VDPWR VGND
@@ -522,8 +569,7 @@ Xbank_cap0 bank_a bank_cap_b VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_
 Xbank_cap1 bank_cap_b bank_cap VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_12
 Xbank_data0 uio_in[0] bank_data_b VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_2
 Xbank_data1 bank_data_b bank_data VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_2
-Xbank_select bank_q[0] bank_q[1] bank_q[2] bank_zero ui_in[1] ui_in[2] bank_selected_q VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__mux4_1
-Xbank_tie bank_zero VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__tiel
+Xbank_select bank_q[0] bank_q[1] bank_q[2] bank_q[3] ui_in[1] ui_in[2] bank_selected_q VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__mux4_1
 Xbank_obs0 ui_in[5] bank_obs_b VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_1
 Xbank_obs1 bank_obs_b bank_obs_clk VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__inv_2
 Xbank_observer bank_selected_q bank_obs_clk bank_early_q VDPWR VDPWR VGND VGND gf180mcu_fd_sc_mcu7t5v0__dffq_1
@@ -532,4 +578,16 @@ Xjoin_e early_q bank_early_q ui_in[7] ctrl_early VDPWR VDPWR VGND VGND gf180mcu_
 Xbank_n1 bank_data bank_cap bank_q[0] VDPWR VGND meta_dut_n3ffb
 Xbank_n2 bank_data bank_cap bank_q[1] VDPWR VGND meta_dut_j3a
 Xbank_n3 bank_data bank_cap bank_q[2] VDPWR VGND meta_dut_keeper
+Xbank_n4 bank_data bank_cap bank_n4_q bank_n4_qb ua[0] VGND meta_dut_n4
+Xbank_ls bank_n4_q bank_n4_qb bank_q[3] VDPWR VGND meta_ls
+Xua_decap0  ua[0] VGND meta_uadecap
+Xua_decap1  ua[0] VGND meta_uadecap
+Xua_decap2  ua[0] VGND meta_uadecap
+Xua_decap3  ua[0] VGND meta_uadecap
+Xua_decap4  ua[0] VGND meta_uadecap
+Xua_decap5  ua[0] VGND meta_uadecap
+Xua_decap6  ua[0] VGND meta_uadecap
+Xua_decap7  ua[0] VGND meta_uadecap
+Xua_decap8  ua[0] VGND meta_uadecap
+Xua_decap9  ua[0] VGND meta_uadecap
 .ENDS
