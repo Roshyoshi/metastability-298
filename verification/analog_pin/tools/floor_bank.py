@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Floor of the early sample of the bank in continuous operation, on the cut-out: the bench of floor.py (three
+"""Copied from verification/early_clock/tools/floor_bank.py for the layout of 6 Dec 2026: n4 (bank input 11) added,
+and env UA sets the voltage on ua[0], the supply of N4 (default: vdd). Original description:
+Floor of the early sample of the bank in continuous operation, on the cut-out: the bench of floor.py (three
 trials 10 ns apart, the bank data toggled 2 ns before each capture, the third trial examined) with the bank's own
 path: the capture edge is applied as a 50 ps ramp on `bank_a` (output of the bank's trial flip-flop; the extracted
 buffers carry it to the flip-flops as `bank_cap`), the early observer is clocked from the pin ui_in[5], whose rising
 edge (0.1 ns) comes x after the start of each capture ramp. x is bisected until the early sample catches the new
 value. Reported: t = bank_cap -> bank_obs_clk (both rising through VDD/2) of the third trial at the boundary, the
 quantity that plays the part of d for the bank; x itself; and the arrival of the new value at the bank selector.
-usage: floor_bank.py <body> <outdir> <tag> <corner> <vdd> <temp> <n1|n2|n3> <rise|fall>      (restart-safe)"""
+usage: floor_bank.py <body> <outdir> <tag> <corner> <vdd> <temp> <n1|n2|n3|n4> <rise|fall>      (restart-safe)"""
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import simlib as S
 body, outdir, tag, corner, vdd, temp, ff, pol = sys.argv[1:9]
 vdd = float(vdd); temp = float(temp); h = vdd / 2; k = int(ff[1])
+UA = float(os.environ.get("UA", vdd))
 XTOL = float(os.environ.get("XTOL", "0.5e-12"))
 outdir = os.path.abspath(outdir); os.makedirs(outdir + "/decks", exist_ok=True); os.makedirs(outdir + "/cache", exist_ok=True)
-name = f"floorbank_{tag}_{corner}_{vdd}_{temp}_{ff}{pol}"; rpath = f"{outdir}/{name}.json"
+name = f"floorbank_{tag}_{corner}_{vdd}_{temp}_{ff}{pol}" + (f"_ua{UA}" if UA != vdd else ""); rpath = f"{outdir}/{name}.json"
 if os.path.exists(rpath):
     print(f"RESULT {name}: exists, skipped"); sys.exit(0)
 cpath = f"{outdir}/cache/{name}.json"; cache = S.jload(cpath)
@@ -31,7 +34,7 @@ def run(x):
         for t0 in (1e-9, 11e-9, 21e-9):
             pts += [(t0 + x, 0), (t0 + x + 0.1e-9, vdd), (t0 + x + 3.0e-9, vdd), (t0 + x + 3.1e-9, 0)]
         opwl = "PWL(0 0 " + " ".join(f"{t:.7e} {v}" for t, v in pts) + ")"
-        L = S.header(f"bank floor {tag} {ff} {pol} {corner} {vdd} {temp} x={x}", body, corner, vdd, temp)
+        L = S.header(f"bank floor {tag} {ff} {pol} {corner} {vdd} {temp} ua={UA} x={x}", body, corner, vdd, temp) + [f"VUA ua[0] 0 {UA}"]
         L += S.pins(vdd, dut=2, data="0", obs=opwl, capture="0", bank={"sel": k - 1, "data": dpwl}, extra=[f"VFBA bank_a 0 {cpwl}"])
         L0 = list(L)
         L += [".control", "set filetype=ascii", "set num_threads=1", "tran 2p 34n", "let t3=-1", "let ar=-1",
@@ -59,7 +62,7 @@ while hi - lo > XTOL:
     if ev: lo, tlo = mid, t3
     else: hi, thi, arr = mid, t3, ar
 _, _, ar_hi = run(hi)
-S.jsave(rpath, {"tag": tag, "ff": ff, "pol": pol, "corner": corner, "vdd": vdd, "temp": temp, "body": os.path.abspath(body),
+S.jsave(rpath, {"tag": tag, "ff": ff, "ua": UA, "pol": pol, "corner": corner, "vdd": vdd, "temp": temp, "body": os.path.abspath(body),
                 "x_floor_s": [lo, hi], "t_floor_ps": [tlo, thi], "arrival_bank_selected_q_ps": ar_hi, "simulations": len(cache),
                 "wall_s": round(time.time() - t0, 1)})
 print(f"RESULT {name}: floor t = {tlo:.1f} .. {thi:.1f} ps (x = {lo*1e12:.1f} .. {hi*1e12:.1f} ps after the start of the capture ramp); arrival {ar_hi:.1f} ps; {len(cache)} simulations, {time.time()-t0:.0f} s", flush=True)

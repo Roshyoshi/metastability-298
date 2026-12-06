@@ -1,0 +1,11 @@
+# tau of the N1 master latch (meta_dut_n3ffb, schematic, 10 fF on q) against its supply: tools/tau_vdd.py, typical, 27 C
+# growth method (balance +/- 10 uV, 0.632 mV to 20 mV), both starting signs
+VDD 3.30 V  balance 1.5171 V  tau 32.5 / 32.5 ps
+VDD 2.50 V  balance 1.1360 V  tau 41.2 / 41.2 ps
+VDD 2.00 V  balance 0.9065 V  tau 57.2 / 57.2 ps
+VDD 1.60 V  balance 0.7255 V  tau 111.9 / 111.8 ps
+VDD 1.40 V  balance 0.6333 V  tau 267.8 / 267.7 ps
+VDD 1.30 V  balance 0.5864 V  tau 554.1 / 553.9 ps
+VDD 1.20 V  balance 0.5390 V  tau 1402.8 / 1402.4 ps
+VDD 1.10 V  balance 0.4916 V  tau 4111.2 / 4110.0 ps
+VDD 1.00 V  balance 0.4440 V  tau 13328.6 / 13324.1 ps

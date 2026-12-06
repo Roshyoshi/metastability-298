@@ -1,0 +1,115 @@
+magic
+tech gf180mcuD
+magscale 1 5
+timestamp 1625129062
+<< checkpaint >>
+rect -1048 -1048 16392 1440
+<< metal1 >>
+rect 20 370 60 410
+rect 20 -20 60 20
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_0
+timestamp 1625129062
+transform 1 0 14336 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_1
+timestamp 1625129062
+transform 1 0 13440 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_2
+timestamp 1625129062
+transform 1 0 12432 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_3
+timestamp 1625129062
+transform 1 0 11536 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_4
+timestamp 1625129062
+transform 1 0 10528 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_5
+timestamp 1625129062
+transform 1 0 9632 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_6
+timestamp 1625129062
+transform 1 0 8624 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_7
+timestamp 1625129062
+transform 1 0 7728 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_8
+timestamp 1625129062
+transform 1 0 6720 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_9
+timestamp 1625129062
+transform 1 0 5824 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_10
+timestamp 1625129062
+transform 1 0 4816 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_11
+timestamp 1625129062
+transform 1 0 3920 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_12
+timestamp 1625129062
+transform 1 0 2912 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_13
+timestamp 1625129062
+transform 1 0 2016 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_14
+timestamp 1625129062
+transform 1 0 1008 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__fillcap_16  gf180mcu_as_sc_mcu7t3v3__fillcap_16_15
+timestamp 1625129062
+transform 1 0 112 0 1 0
+box -43 -43 939 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_0
+timestamp 1625129062
+transform 1 0 15232 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_1
+timestamp 1625129062
+transform 1 0 13328 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_2
+timestamp 1625129062
+transform 1 0 11424 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_3
+timestamp 1625129062
+transform 1 0 9520 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_4
+timestamp 1625129062
+transform 1 0 7616 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_5
+timestamp 1625129062
+transform 1 0 5712 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_6
+timestamp 1625129062
+transform 1 0 3808 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_7
+timestamp 1625129062
+transform 1 0 1904 0 1 0
+box -43 -43 155 435
+use gf180mcu_as_sc_mcu7t3v3__tap_2  gf180mcu_as_sc_mcu7t3v3__tap_2_8
+timestamp 1625129062
+transform 1 0 0 0 1 0
+box -43 -43 155 435
+<< labels >>
+rlabel metal1 s 20 370 60 410 4 VDD
+port 3 nsew
+rlabel metal1 s 20 -20 60 20 4 VSS
+port 4 nsew
+<< end >>

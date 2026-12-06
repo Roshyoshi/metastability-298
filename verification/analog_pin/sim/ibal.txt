@@ -1,0 +1,6 @@
+# Supply current of N4 (meta_dut_n3ffb, schematic) with its master latch held at balance (the two latch nodes shorted),
+# clock high, data low: operating point, typical corner, 27 C. The decks are ib_<V>.sp in this folder's history.
+VDDL 3.3 V: 1.249 mA
+VDDL 2.0 V: 0.1615 mA
+VDDL 1.5 V: 21.2 uA
+VDDL 1.2 V: 1.46 uA

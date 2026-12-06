@@ -14,8 +14,10 @@ under test:
 | 3 | NAND flip-flop, keeper doubled |
 | 4 | NAND flip-flop, forward gate doubled |
 
-A bank of three more flip-flops, two of them faster designs, is read by the
-same controller. It is described under "Bank of faster flip-flops" below.
+A bank of four more flip-flops is read by the same controller: two faster
+designs, a copy of DUT3, and N4, which runs on a supply set from the analog pin
+`ua[0]`. They are described under "Bank of faster flip-flops" and "N4: a
+flip-flop on the supply `ua[0]`" below.
 
 A 4:1 selector picks one output. An early observer samples it a short delay
 *d* after capture, and the controller samples it again at 50 ns and 100 ns,
@@ -161,10 +163,12 @@ same controller and counter as the four above:
 | N1 | NAND flip-flop of 3.3 V library cells (`gf180mcu_as_sc_mcu7t3v3`), forward and keeper gates of strength 4 | 41.5 ps | 65.6 ps | 29.3 ps |
 | N2 | jamb-latch flip-flop drawn from 3.3 V transistors | 29.6 ps | 48.1 ps | 20.3 ps |
 | N3 | copy of DUT3 | 119.3 ps | 226.8 ps | 72.3 ps |
+| N4 | the circuit of N1, supplied from `ua[0]` (added 6 Dec 2026; see "N4" below) | 39.2 ps at 3.3 V | 62.1 ps at 3.0 V | 27.6 ps at 3.6 V |
 
-τ is that of the master latch, simulated on the extracted layout (8.3.573):
-typical corner at 3.3 V and 27 °C, slow corner at 3.0 V and 125 °C, fast
-corner at 3.6 V and −40 °C.
+τ is that of the master latch, simulated on the extracted layout (8.3.573;
+N4 8.3.703, on which N1 gives 39.2 ps): typical corner at 3.3 V and 27 °C,
+slow corner at 3.0 V and 125 °C, fast corner at 3.6 V and −40 °C; for N4 with
+`ua[0]` at the supply voltage of the corner.
 
 
 The bank has its own data input (`uio[0]`), its own capture edge, made from
@@ -176,7 +180,8 @@ manager of an FPGA provides.
 `ui[7]` (`bank_enable`) chooses what the controller reads. Low: the selected
 output and early sample of DUT1 to DUT4, through two 2:1 multiplexers, and
 everything above applies. High: those of the bank. `{ui[2], ui[1]}` selects
-the bank input: 00 = N1, 01 = N2, 10 = N3, 11 = a constant 0.
+the bank input: 00 = N1, 01 = N2, 10 = N3, 11 = N4 (a constant 0 while `ua[0]`
+is at 0 V).
 
 To measure a bank flip-flop:
 
@@ -222,7 +227,8 @@ follows a time constant of 24 to 29 ps; the predicted count falls with 28.7
 ps. Nothing above the bank was changed, and τ of all six latches is the same
 as before. Details: `verification/bank_driver/README.md` in the repository.
 
-Check the bank before measuring. With bank input 11 every block gives K = 0.
+Check the bank before measuring. With bank input 11 and `ua[0]` at 0 V every
+block gives K = 0: N4 is then unpowered and its level shifter holds one state.
 With `uio[0]` changed once per trial, far from the capture edge, a `ui[5]`
 edge 0.2 ns after the clock edge gives K = 65,535 and one 6 ns after it gives
 K = 0 (simulated for N2: 4 events in 4 counted trials, and 0 in 4). N3
@@ -245,9 +251,8 @@ The reasons:
 - Both sets of flip-flops are now measured against one source, so N3 against
   DUT3 compares the two paths and not two different delay generators.
 
-The tile stays on the analog 1x2 template. `ua[0]` is reserved for a circuit of
-its own in another part of the tile, not yet drawn; for now it carries only a
-short stub of metal and connects to nothing. Leave it unconnected.
+The tile stays on the analog 1x2 template. Since 6 December 2026 `ua[0]`
+supplies N4 (next section).
 
 The driver of the capture edge of DUT1 to DUT4 was strengthened at the same
 time, as that of the bank was on 26 November: `inv_4` then `inv_12` in place
@@ -255,6 +260,71 @@ of two `inv_2`, which made a rise time of 1.22 ns at the flip-flops. τ of
 every latch is unchanged. Checks of this layout: KLayout DRC and antenna 0
 violations, Magic DRC 0, Netgen LVS "Circuits match uniquely", the Tiny
 Tapeout precheck 13 of 13 (`verification/early_clock/README.md`).
+
+## N4: a flip-flop on the supply `ua[0]` (added 6 December 2026)
+
+N4 is the circuit of N1, drawn as the same block, in a row of its own whose
+supply rail and n-well are connected to the analog pin `ua[0]` and not to the
+3.3 V supply. An inverter in the same row gives the complement of its output,
+and a level shifter on the 3.3 V supply turns the pair back into a 3.3 V
+signal for bank input 11. N4 takes the bank's data input, capture edge and
+early observer, like N1, so it is measured exactly as N1 is, with one more
+setting: the voltage on `ua[0]`, V_UA.
+
+τ of a latch is set by the capacitance of its two nodes and the gain of the
+transistors that drive them, τ ≈ C/g_m. Lowering V_UA lowers the gate drive of
+the same transistors on the same capacitances, so N4 measures τ against g_m
+over a range of about 40 at constant C:
+
+| V_UA | τ typical (27 °C) | τ slow (125 °C) | τ fast (−40 °C) |
+| --- | --- | --- | --- |
+| equal to the supply (3.3, 3.0, 3.6 V) | 39.2 ps | 62.1 ps | 27.6 ps |
+| 2.5 V | 49.6 ps | | |
+| 2.0 V | 68.9 ps | 107.3 ps | 44.2 ps |
+| 1.6 V | 135.1 ps | | |
+| 1.5 V | 193 ps | 308.6 ps | 97.6 ps |
+| 1.4 V | 325 ps | | |
+| 1.3 V | 675 ps | | |
+| 1.2 V | 1.72 ns | 1.81 ns | 0.74 ns |
+
+τ of the master latch on the extracted layout (Magic 8.3.703), with the 3.3 V
+supply at 3.3 V (typical), 3.0 V (slow) and 3.6 V (fast).
+
+**Check of the instrument.** With V_UA equal to the 3.3 V supply, N4 is N1:
+39.17 ps against 39.19 ps simulated. Measuring both on the same chip checks
+the level shifter and the supply path before any other voltage is set.
+
+**Range.** Use V_UA from 1.2 V to the 3.3 V supply, never above it. Below about
+1.4 V the transistors approach their threshold and τ rises steeply; at 1.0 V it
+is 16.5 ns and the controller's later samples, at 50 ns and 100 ns, are
+no longer certain to be settled (they raise `fault`). The level shifter works from
+1.1 V to 3.3 V at every corner simulated. Above the 3.3 V supply the 3.3 V
+inputs of N4 no longer turn its PMOS transistors fully off. With V_UA at 0 V N4
+is unpowered, its level shifter holds one state and bank input 11 is a
+constant: the control of the earlier revisions.
+
+**Supply.** The path from the pad to the tile is specified at less than 500 Ω.
+The tile decouples `ua[0]` with 30 rows of capacitor cells, about 31 pF, in the
+lower part of the tile. N4 draws almost nothing on average (it switches only
+when its data changes), but while its latch hangs near balance it draws about
+1.25 mA at 3.3 V, 0.16 mA at 2.0 V and 0.02 mA at 1.5 V. Through 500 Ω, the
+decoupling holds the supply of N4 within 75 mV after 2 ns at balance at
+3.3 V (18 mV after 4 ns at 2.0 V), and the latch then resolves with a τ 0.4 %
+(1.9 %) longer than on an ideal supply (simulated). Drive `ua[0]` from a low-noise source with a
+capacitor of at least 100 nF at the board pin, and record V_UA at the pin.
+
+**Timing.** At V_UA = 3.3 V (typical corner, layout) the new
+value of N4 reaches the bank selector 1.28 ns after its capture edge starts,
+and the early sample catches it once the `ui[5]` edge comes 1.37 ns after that
+start: 0.21 ns later than for N1, the delay of the level shifter. The level
+shifter is slower at low V_UA (from `q` to its output, schematic: 0.17 to
+0.41 ns at 3.3 V, 0.72 to 0.90 ns at 1.2 V), so the floor moves later as V_UA
+falls; find it at each V_UA with the data toggled once per trial, as for the
+other flip-flops.
+
+To measure N4: proceed as for a bank flip-flop with `{ui[2], ui[1]}` = 11, set
+V_UA, wait a few milliseconds for the decoupling to charge, then step *t* as
+for N1. Repeat for each V_UA, and start with V_UA at 3.3 V to compare with N1.
 
 ## Supply current and physical checks
 
@@ -270,8 +340,9 @@ In trials in which `data_in` is high at the capture edge, *d* is at most
 0.3 ps longer than in trials in which it is low, far below a step of *t*; with
 the delay line it was 22 ps.
 
-The tile's supply is 3.3 V. N1 and N2 are built from 3.3 V transistors and
-must not be run above 3.6 V.
+The tile's supply is 3.3 V. N1, N2, N4 and the level shifter of N4 are built
+from 3.3 V transistors and must not be run above 3.6 V; `ua[0]` must not go
+above the 3.3 V supply.
 
 The audit of the layout for supply voltage drop, current density, latch-up
 distances and coupling, and the list of ways the tile could fail with the
@@ -297,3 +368,7 @@ Nov 2026; `verification/early_clock/README.md` lists what the change of 5 Dec
   from the demo board's RP2.
 - Oscilloscope on `uio[4]` and `uio[5]` to check *d* and the steps of *t*:
   not needed for τ.
+- For N4, a low-noise adjustable source for `ua[0]` from 1.2 V to 3.3 V (a
+  bench supply, or a DAC with a buffer), with at least 100 nF at the board pin
+  and a meter to read the voltage there. Hold `ua[0]` at 0 V when N4 is not
+  measured.

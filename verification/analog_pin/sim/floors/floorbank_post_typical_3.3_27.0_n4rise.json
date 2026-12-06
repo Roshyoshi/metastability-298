@@ -1,0 +1,21 @@
+{
+ "tag": "post",
+ "ff": "n4",
+ "ua": 3.3,
+ "pol": "rise",
+ "corner": "typical",
+ "vdd": 3.3,
+ "temp": 27.0,
+ "body": "/home/claude/sim/cut2.spice",
+ "x_floor_s": [
+  1.3716796875e-09,
+  1.37470703125e-09
+ ],
+ "t_floor_ps": [
+  1343.54,
+  1346.57
+ ],
+ "arrival_bank_selected_q_ps": 1281.57,
+ "simulations": 13,
+ "wall_s": 305.1
+}

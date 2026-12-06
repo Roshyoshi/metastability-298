@@ -15,7 +15,7 @@ The schematics, the netlists, the layout and the logs in `verification/` all hol
 |---|---|
 | `xschem/` | Xschem hierarchy: `chip.sch` → `blocks/` → `cells_tx/` (every standard cell drawn with its transistors). `blocks/controller.sch` holds the controller as eight blocks, in the order of the design note in `compact_control.v`: `trial_clock`, `start`, `readings`, `count_pulse`, `trial_counter`, `event_counter`, `status`, `readout`. `focus/` holds the 13 presentation sheets (G01–G04 gate level; F01–F07, F10 and F11 transistor level: F08 and F09, the delay line, were removed with it on 5 Dec 2026); `flat/` holds each block opened to transistors. `benches/` holds the simulation benches, and `run_benches.sh` runs them. |
 | `docs/schematics/` | SVG exports of the 13 presentation sheets (from Xschem; G04 exported again on 5 Dec 2026). |
-| `gds/`, `lef/` | The tile as Tiny Tapeout takes it, in the folders of its analog template (`analog_pins: 1`; since 5 Dec 2026 `ua[0]` is reserved for a circuit not yet drawn and carries only a Metal4 stub): `tt_um_metastability_characterizer.gds` and its abstract `tt_um_metastability_characterizer.lef`. The black box with the port list is `src/project.v`. |
+| `gds/`, `lef/` | The tile as Tiny Tapeout takes it, in the folders of its analog template (`analog_pins: 1`; since 6 Dec 2026 `ua[0]` supplies the bank flip-flop N4 and its decoupling, see "N4 on the analog pin"): `tt_um_metastability_characterizer.gds` and its abstract `tt_um_metastability_characterizer.lef`. The black box with the port list is `src/project.v`. |
 | `layout/` | The same layout as Magic files in `mag/`, pictures of it in `renders/`, the LVS reference netlist and the pre-layout simulation netlist (`chip_lvs.spice`, `chip_sim.spice`), and the scripts that run the checks (`run_layout.sh`, `run_postlayout.sh`, `magic_checks.tcl`, `make_tb_chip.py`, `make_tb_tau.py`). |
 | `verification/layout/` | Logs of the checks on this layout, 17 Nov 2026: KLayout GF180 rule deck (0 items), KLayout antenna (0 items), Magic DRC (0), Netgen LVS ("Circuits match uniquely"), the Tiny Tapeout precheck (12 of 12 checks), the whole-tile simulation before and after layout, and the post-layout tables. See "The layout and its checks". |
 | `verification/sims/` | The 7 bench netlists, their ngspice logs, and `results.txt` (e.g. tau 88.9 ps baseline, 80.5 ps keeper x2, 102.3 ps forward x2), with `expected.json`. Run of 17 Nov 2026 by `xschem/run_benches.sh`: see "Running the benches". |
@@ -122,6 +122,8 @@ The layout generators read four things kept outside the repository:
     python3 tools/drc_lite.py                 # layout/drc_lite_report.json: the generator's own rule, short, open and antenna checks
     python3 tools/precheck_lite.py            # the Tiny Tapeout precheck's file checks
     python3 tools/render_layout.py            # layout/renders/*.png (needs matplotlib)
+The blocks under `layout/blocks/` are made by `python3 tools/bank_blocks.py [n3ffb j3a n4 uadecap ls]` (needs Magic;
+the first two are the bank of 25 Nov, the last three N4, its decoupling row and its level shifter of 6 Dec 2026).
 
 The GDS writer stamps the time into the file, so a regenerated GDS differs in those bytes and in nothing else.
 
@@ -135,7 +137,7 @@ cells take x = 150 to 316 um and y = 199 to 324 um of the 346.64 x 325.36 um til
 added on 25 Nov 2026 ("Bank of faster flip-flops" below), adds four rows underneath: in the submitted GDS the cell
 instances span x = 149.65 to 316.83 um and y = 168.05 to 312.83 um.
 
-![The whole tile of 5 Dec 2026: pins along the top edge, the pin drivers and nine controller rows under them, the three NAND flip-flops, the front-end row, and the wires of the bank below it](layout/renders/tile.png)
+![The whole tile of 6 Dec 2026: pins along the top edge, the pin drivers and nine controller rows under them, the three NAND flip-flops, the front-end row, and the wires of the bank below it](layout/renders/tile.png)
 
 ![The tile of 5 Dec 2026 as Tiny Tapeout renders it, cropped to the cells. From the top: the pin drivers, nine controller rows, the rows of DUT4, DUT3 and DUT2 (short, on the right), the front-end row with DUT1, the selector, the early observer with its two buffers from `ui_in[5]` and the capture driver, and the four rows of the bank; the lowest row, of 3.3 V cells, holds N2 (left) and N1](docs/figs/tile_tinytapeout_render_cells.png)
 
@@ -144,7 +146,7 @@ the front-end row (`frontend_row.png`), the baseline NAND flip-flop (`dut_row.pn
 controller row (`controller_row.png`). The pictures were drawn again on 5 Dec 2026; they do not draw the cells of
 the bank, only its wires. The picture of the delay line was removed with it.
 
-`docs/figs/` holds pictures of the layout of 5 Dec 2026 and graphs of the main simulation results for it, each made
+`docs/figs/` holds pictures of the layout (KLayout pictures of 6 Dec 2026, the others of 5 Dec 2026) and graphs of the main simulation results for it, each made
 by the tool named in `docs/figs/README.md`: Tiny Tapeout's own render (tt-support-tools 53ac72e), KLayout views in
 the PDK's layer colours, Magic screenshots, and gnuplot graphs of ngspice results.
 
@@ -469,9 +471,9 @@ The sections above describe the earlier layouts, with the analog delay line. On 
 (`meta_dly_cs`), its antenna diode and the wire from `ua[0]` were removed, and the early observer of DUT1 to DUT4 is clocked from
 `ui_in[5]` through `obs0` (`inv_1`) and `obs1` (`inv_2`), the pin that already clocked the bank's observer. The
 capture driver of DUT1 to DUT4 became `inv_4` then `inv_12`, as the bank's did on 26 Nov. The tile stays on the
-analog 1x2 template: `ua[0]` is reserved for a circuit of its own in the empty lower part of the tile, not yet
-drawn, and carries only a Metal4 stub from the pin, which the precheck requires of a used analog pin; it connects
-to nothing. The reasons for the change: the bench's edge moves in steps of known size, where the delay line needed
+analog 1x2 template: `ua[0]` was reserved for a circuit of its own in the empty lower part of the tile and carried
+only a Metal4 stub from the pin, which the precheck requires of a used analog pin (it now supplies N4: next
+section). The reasons for the change: the bench's edge moves in steps of known size, where the delay line needed
 a voltage held to 1 mV and its own calibration; and both sets of flip-flops are timed by one source.
 
 | | Layout of 26 Nov 2026 | Layout of 5 Dec 2026 |
@@ -489,6 +491,37 @@ The checks of the new layout are clean: KLayout rule deck and antenna deck 0 vio
 "Circuits match uniquely", the Tiny Tapeout precheck 13 of 13, the schematic and focus-sheet comparisons SAME. Logs,
 the simulations and what the change does to `verification/FAILURE_SPACE.md` are in `verification/early_clock/`.
 `docs/info.md` has the measurement as it now stands.
+
+## N4 on the analog pin (added 6 December 2026)
+
+The layout of 5 Dec 2026 left `ua[0]` reserved. The revision of 6 Dec 2026 uses it as the supply of a fourth bank
+flip-flop, N4, and keeps everything else of that layout, including the early edge from `ui_in[5]`.
+
+**Circuit** (`tools/build_master.py`: `meta_dut_n4`, `LS_DEVICES`, `meta_uadecap`, `SUB_SUPPLY`; sheets
+`xschem/blocks/meta_dut_n4.sch`, `meta_ls.sch`, `ua_decoupling.sch`, `meta_uadecap.sch`).
+
+| Block | Contents |
+| --- | --- |
+| N4 `meta_dut_n4` | the nine cells of N1 (`meta_dut_n3ffb`) and an `inv_2` that gives `qb`, all of `gf180mcu_as_sc_mcu7t3v3`, supplied from `ua[0]` (rail and n-well) |
+| Level shifter `meta_ls` | eight 3.3 V transistors on the tile's supply: input NMOS 2 x 1.0 um on `q` and on `qb`, cross-coupled PMOS 0.3 um, output inverter 1.0 / 1.38 um; its output is bank selector input 11 |
+| Decoupling `meta_uadecap` | 30 rows of 16 `fillcap_16` cells on `ua[0]`, 31 pF in all |
+
+The bank's tie cell is gone: selector input 11 is N4. With `ua[0]` at 0 V, N4 is unpowered and the level shifter holds
+one state, so input 11 is still the constant of the earlier revisions. The tile has 3,066 transistors and no diode.
+
+**Layout** (`tools/bank_blocks.py`: `make_n4`, `make_ls`, `make_uadecap`; `tools/ls_gen.py`; `tools/bank_layout.py`,
+row `BN` and the decoupling rows; `tools/chip_gds.py`). N4 is the block of N1 with the inverter and a tap cell added
+(`layout/blocks/meta_n4.gds`, 48.16 um wide), in a new bottom row of the bank, right-aligned with N1 (x = 260.96 to
+309.12 um). Its VDD rail runs right, under the right pair of power stripes, to a Metal4 column 3 um wide that rises
+from the `ua[0]` pin (x = 325.82 to 328.82 um) and replaces the stub; its VSS rail ends on the right `VGND` stripe.
+The level shifter is drawn from transistors by `tools/ls_gen.py` in the style of the jamb latch N2 (the same
+contact columns, gates, pads and 0.3 um fingers), 10.96 um wide, in the same row 4.0 um to the left of N4; its
+rails run left to the middle pair of stripes. The two n-wells of the row are therefore at different potentials and
+4.0 um apart. Every pin of the row escapes upwards into the channel above, where the router joins N4's `q` and `qb`
+to the level shifter and its output to the selector. The 30 decoupling rows lie under the bank (y = 40.8 to
+158.4 um), mirrored in pairs so that neighbours share rails; each `ua[0]` rail runs to the Metal4 column and each
+`VSS` rail is stacked onto the `VGND` stripes it crosses. Nothing above the bank changes. Checks and simulations
+are in `verification/analog_pin/README.md`.
 
 ## Physical design
 
@@ -518,9 +551,9 @@ holds the substrate around a sensitive device at a quiet potential (Hastings, Se
 them around diffusion that is connected directly to a pad (rules IO.1 and IO.3), where the voltage can go above
 the supply or below ground.
 *This tile:* none is drawn. No diffusion connects to a pad: all digital pins pass through the Tiny Tapeout
-multiplexer and `ua[0]` passes through the Tiny Tapeout analog switch, then to one transistor gate and an antenna
-diode. All cells are on one supply pair, and the measurement compares counts taken in the same state of the
-tile.
+multiplexer and `ua[0]` passes through the Tiny Tapeout analog switch (since 6 Dec 2026 it then reaches the PMOS
+sources and n-wells of N4 and of the decoupling rows; until 5 Dec, one transistor gate and an antenna diode). All cells but N4 and its decoupling are on one supply pair, and the measurement compares counts taken in the
+same state of the tile.
 
 **Supply distribution and voltage drop.** The supply current flows through the resistance of the supply wires,
 so a cell far from the supply connection sees less than the full supply; the drop moves the delay of every gate

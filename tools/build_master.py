@@ -233,7 +233,7 @@ BANK_SUBCKTS['meta_dut_n4'] = nand3_dut() + [X3('u_qbi', 'inv_2', A='q', Y='qb')
 # meta_uadecap: one row of sixteen fillcap_16 cells (and tap cells, which hold no devices) on the ua[0] rail
 UADECAP_CELLS = 16
 BANK_SUBCKTS['meta_uadecap'] = [{'name': f'u_c{k}', 'cell': LIB3 + 'fillcap_16', 'conns': OrderedDict()} for k in range(UADECAP_CELLS)]
-UADECAP_ROWS = 10
+UADECAP_ROWS = 30
 # N2: jamb-latch flip-flop j3a of 3.3 V transistors (L = 0.28 um), device for device as olib.build_jamb writes it for
 # the sizing 4/2/2/4 with the minimum slave (the reference netlist of the design study,
 # that the drawn block meta_j3a matched uniquely). Fields: name, drain, gate, source, bulk, model, W (um).

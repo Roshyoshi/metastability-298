@@ -1,0 +1,6 @@
+# Capacitance of one decoupling row (16 fillcap_16, cell netlist from pdk_cells/sim/cells_jx.spice) at 1 MHz, typical corner
+# RESULT ua 1.2 C_pF 1.00596
+# RESULT ua 1.6 C_pF 1.03628
+# RESULT ua 2.0 C_pF 1.04429
+# RESULT ua 2.5 C_pF 1.04607
+# RESULT ua 3.3 C_pF 1.0425

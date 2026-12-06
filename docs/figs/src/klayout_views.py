@@ -10,15 +10,22 @@ plan = json.load(open(os.path.join(os.path.dirname(os.path.abspath(gds)), "..", 
 rows = {r["name"]: r for r in plan["rows"]}
 xo = next(x for x, cell, inst in rows["F1"]["cells"] if inst == "obs0")      # obs0, obs1, then the early observer
 xe = next(x for x, cell, inst in rows["F1"]["cells"] if inst == "early_observer")
+rows_bn = next(r for r in plan["bank"]["rows"] if r["name"] == "BN")     # row of N4 and its level shifter
 VIEWS = {
     "tile": (0, 0, 346.64, 325.36),
-    "cells": (146, 160, 338, 327),
+    "cells": (146, 36, 338, 327),
     "frontend_and_duts": (184, 197, 312, 233),
     "three_nand_flipflops": (272, 208.5, 310, 232),
     "dut2_baseline": (278, 209.6, 308.5, 216.4),
     "early_observer_buffers": (xo - 1.5, rows["F1"]["y"] - 1.5, xe + 17.5, rows["F1"]["y"] + 5.5),
-    "ua0_stub": (321.3, 0, 333.3, 6),                # the reserved analog pin ua[0] and its Metal4 stub
-    "bank": (230, 165, 322, 199.5),
+    # since 6 Dec 2026 ua[0] supplies N4: the pin and the foot of its Metal4 column, the row of N4 and its level
+    # shifter, the two blocks, and the decoupling rows below the bank
+    "ua0_column": (319.3, 0, 335.3, 12),
+    "bank": (230, 157, 332, 199.5),
+    "n4_row": (rows_bn["x0"] - 1.5, rows_bn["y"] - 1.0, 330.5, rows_bn["y"] + 5.0),
+    "level_shifter": (rows_bn["x0"] - 0.3, rows_bn["y"] - 0.4, rows_bn["x0"] + 11.3, rows_bn["y"] + 4.4),
+    "n4": (rows_bn["x0"] + 14.6, rows_bn["y"] - 0.4, rows_bn["x0"] + 63.5, rows_bn["y"] + 4.4),
+    "ua0_decoupling": (150, 36, 332, 160),
     "n2_jamb_latch": (232.5, 167.3, 265.5, 173.6),
     "n1_nand_3v3": (263.3, 167.3, 293.5, 173.6),
     "controller": (152, 232, 308, 307),

@@ -590,4 +590,24 @@ Xua_decap6  ua[0] VGND meta_uadecap
 Xua_decap7  ua[0] VGND meta_uadecap
 Xua_decap8  ua[0] VGND meta_uadecap
 Xua_decap9  ua[0] VGND meta_uadecap
+Xua_decap10  ua[0] VGND meta_uadecap
+Xua_decap11  ua[0] VGND meta_uadecap
+Xua_decap12  ua[0] VGND meta_uadecap
+Xua_decap13  ua[0] VGND meta_uadecap
+Xua_decap14  ua[0] VGND meta_uadecap
+Xua_decap15  ua[0] VGND meta_uadecap
+Xua_decap16  ua[0] VGND meta_uadecap
+Xua_decap17  ua[0] VGND meta_uadecap
+Xua_decap18  ua[0] VGND meta_uadecap
+Xua_decap19  ua[0] VGND meta_uadecap
+Xua_decap20  ua[0] VGND meta_uadecap
+Xua_decap21  ua[0] VGND meta_uadecap
+Xua_decap22  ua[0] VGND meta_uadecap
+Xua_decap23  ua[0] VGND meta_uadecap
+Xua_decap24  ua[0] VGND meta_uadecap
+Xua_decap25  ua[0] VGND meta_uadecap
+Xua_decap26  ua[0] VGND meta_uadecap
+Xua_decap27  ua[0] VGND meta_uadecap
+Xua_decap28  ua[0] VGND meta_uadecap
+Xua_decap29  ua[0] VGND meta_uadecap
 .ENDS

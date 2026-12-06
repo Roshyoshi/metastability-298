@@ -28,6 +28,9 @@ Programs for the measurement described in `docs/info.md`. None has been run on h
 - **Oscilloscope** on `uio[4]` (capture monitor) and `uio[5]` (early-sample monitor), to measure the delay *M*
   between them with averaging. It checks the steps of *t* and shows where the floors lie in *d*; the fit of τ does
   not need it, because the slope against *t* is the slope against *d*.
+- **`ua[0]` (since 6 Dec 2026).** The supply of the bank flip-flop N4 (bank input 11). Hold it at 0 V unless N4 is
+  measured; then set it from 1.2 V to the 3.3 V supply with a low-noise source and at least 100 nF at the board
+  pin, and record the voltage there with each block. The programs here do not set it.
 
 ## Procedure
 

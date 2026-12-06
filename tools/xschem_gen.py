@@ -77,12 +77,23 @@ FUNC = {
     'antenna': 'two reverse-biased diodes on I (protect the gate on I while the chip is fabricated)',
     'tiel': 'ZN = 0 (tie-low cell)', 'buf': 'Z = I (buffer)', 'dffrnq': 'Q takes D on the rising CLK edge; RN = 0 clears Q',
 }
-FUNC.update({BM.LIB3 + 'inv': 'Y = NOT A', BM.LIB3 + 'nand2': 'Y = NOT (A AND B)'})
+FUNC.update({BM.LIB3 + 'inv': 'Y = NOT A', BM.LIB3 + 'nand2': 'Y = NOT (A AND B)',
+             BM.LIB3 + 'fillcap': 'decoupling capacitor between the rails (an NMOS and a PMOS capacitor, each gate held by the other)'})
+# Cells of the ua[0] domain (N4 and its decoupling, revision of 6 Dec 2026): the same transistors, but the PMOS sources
+# and the n-well go to a port VUA in place of the global VDD, and the cell symbol has a VUA pin.
+UA = '_on_ua'
+for _c in ('inv_2', 'nand2_2', 'nand2_4', 'fillcap_16'):
+    SIM[BM.LIB3 + _c + UA] = SIM[BM.LIB3 + _c]
+def base_cell(cell):
+    return cell[:-len(UA)] if cell.endswith(UA) else cell
 def family(cell):
-    return re.sub(r'_\d+$', '', cell)
+    return re.sub(r'_\d+$', '', base_cell(cell))
 
 def lib_text(cell):
     """Library and device names of a cell, for the sheet titles."""
+    if cell.endswith(UA):
+        return ('gf180mcu_as_sc_mcu7t3v3 ' + base_cell(cell).replace(BM.LIB3, '') + ', supplied from the port VUA (ua[0])',
+                'nfet_03v3 / pfet_03v3')
     if cell.startswith(BM.LIB3):
         return 'gf180mcu_as_sc_mcu7t3v3 ' + cell.replace(BM.LIB3, ''), 'nfet_03v3 / pfet_03v3'
     return 'gf180mcu_fd_sc_mcu7t5v0 ' + cell, 'nfet_05v0 / pfet_05v0'
@@ -181,7 +192,8 @@ def write_box_sym(path, name, ins, outs, title, sub=True):
 # ------------------------------------------------------------------ level 4: transistor-level cells
 def cell_pins(cell):
     pins = [p for p in SIM[cell]['pins'] if p not in ('VDD', 'VNW', 'VPW', 'VSS')]
-    return [p for p in pins if p not in OUTS], [p for p in pins if p in OUTS]
+    extra = ['VUA'] if cell.endswith(UA) else []
+    return [p for p in pins if p not in OUTS] + extra, [p for p in pins if p in OUTS]
 
 def diode_scene(cell):
     sc = Scene(cell)
@@ -209,6 +221,9 @@ def wired_scene(cell):
     import wired_cells as WC
     dev = SIM[cell]['dev']
     ins, outs = cell_pins(cell)
+    on_ua = cell.endswith(UA)
+    if on_ua:
+        ins = [p for p in ins if p != 'VUA']
     R = WC.wired_cell(dev, ins, outs, None)
     sc = Scene(cell)
     fam = family(cell)
@@ -221,6 +236,11 @@ def wired_scene(cell):
         attrs, mname, W, L = mos_attrs(d)
         sc.inst(mos_sym(kind, d['model']), x, y, attrs, ('mos', kind, mname, W, L))
     for (x1, y1), (x2, y2), sup in R['supplies']:
+        if on_ua and sup == 'VDD':
+            # the ua[0] domain: the PMOS sources and the n-well on the port VUA (a label here, the pin below)
+            sc.wire(x1, y1, x2, y2, 'VUA')
+            sc.lab(x2, y2, 'VUA', right=False)
+            continue
         sc.wire(x1, y1, x2, y2, sup)
         sym = 'devices/vdd.sym' if sup == 'VDD' else 'devices/gnd.sym'
         sc.k += 1
@@ -229,6 +249,9 @@ def wired_scene(cell):
         sc.wire(x1, y1, x2, y2, net)
     for kind, x, y, n in R['ports']:
         sc.pin(kind, x, y, n)
+    if on_ua:
+        sc.text('VUA: supply of this cell, from the analog pin ua[0]', -40, -190, 0.25)
+        sc.pin('ipin', 0, -220, 'VUA')
     return sc
 
 def cell_scene(cell):
@@ -298,26 +321,43 @@ def master_blocks():
     add('bank_trial_clock', 'Bank: copy of the trial clock (a and b of the controller, clocked by clk, reset by rst_n)', 'Bank')
     add('bank_capture_drivers', 'Bank: capture-edge drivers', 'Bank')
     add('bank_data_input', 'Bank: data input buffers (uio_in[0])', 'Bank')
-    add('bank_duts', 'Bank: flip-flops under test N1 (3.3 V NAND), N2 (3.3 V jamb latch j3a), N3 (copy of DUT3)', 'Bank')
-    add('bank_selector', 'Bank: selector (ui_in[2:1]: 00 N1, 01 N2, 10 N3, 11 constant 0) and its tie cell', 'Bank')
+    add('bank_duts', 'Bank: flip-flops under test N1 (3.3 V NAND), N2 (3.3 V jamb latch j3a), N3 (copy of DUT3), '
+                     'N4 (N1 supplied from ua[0]) and its level shifter', 'Bank')
+    add('bank_selector', 'Bank: selector (ui_in[2:1]: 00 N1, 01 N2, 10 N3, 11 N4)', 'Bank')
     add('bank_early_observer', 'Bank: early observer, clocked from the pin ui_in[5]', 'Bank')
     add('joins', 'Joins: ui_in[7] = 0 gives the controller selected_q / early_q, ui_in[7] = 1 those of the bank', 'Joins')
     BANKBLK = {'bank_a_ff': 'bank_trial_clock', 'bank_a_inv': 'bank_trial_clock', 'bank_b_ff': 'bank_trial_clock',
                'bank_cap0': 'bank_capture_drivers', 'bank_cap1': 'bank_capture_drivers',
                'bank_data0': 'bank_data_input', 'bank_data1': 'bank_data_input',
-               'bank_select': 'bank_selector', 'bank_tie': 'bank_selector',
+               'bank_select': 'bank_selector',
                'bank_obs0': 'bank_early_observer', 'bank_obs1': 'bank_early_observer', 'bank_observer': 'bank_early_observer',
                'join_q': 'joins', 'join_e': 'joins'}
     for box, i in BM.BANK:
         blocks[BANKBLK[i['name']]]['insts'].append((i['name'], 'cell', cellref(i['cell']), dict(i['conns'])))
     for box, name, sub, nets in BM.BANK_SUB:
-        blocks['bank_duts']['insts'].append((name, 'block', sub, dict(zip(['d', 'clk', 'q'], nets))))
+        conns = dict(zip(BM.sub_ports(sub), nets))
+        if BM.SUB_SUPPLY.get(name) == 'ua[0]':
+            conns['VUA'] = 'ua[0]'
+        blocks['bank_duts']['insts'].append((name, 'block', sub, conns))
     add('meta_dut_n3ffb', 'N1: NAND flip-flop of 3.3 V cells (forward and keeper nand2_4, the rest nand2_2 / inv_2)', 'Bank')
     for i in BM.BANK_SUBCKTS['meta_dut_n3ffb']:
         blocks['meta_dut_n3ffb']['insts'].append((i['name'], 'cell', cellref(i['cell']), dict(i['conns'])))
+    # N4 and the decoupling of ua[0] (revision of 6 Dec 2026): cells of the ua[0] domain, supply port VUA
+    add('meta_dut_n4', 'N4: the circuit of N1 and an inverter for qb, all supplied from VUA (the analog pin ua[0], 1.2 to 3.3 V)', 'Bank')
+    for i in BM.BANK_SUBCKTS['meta_dut_n4']:
+        blocks['meta_dut_n4']['insts'].append((i['name'], 'cell', cellref(i['cell']) + UA, {**dict(i['conns']), 'VUA': 'VUA'}))
+    add('meta_uadecap', 'Decoupling of ua[0]: one row of 16 fillcap_16 cells (about 1.0 pF)', 'Bank')
+    for i in BM.BANK_SUBCKTS['meta_uadecap']:
+        blocks['meta_uadecap']['insts'].append((i['name'], 'cell', cellref(i['cell']) + UA, {'VUA': 'VUA'}))
+    add('ua_decoupling', f'Decoupling of ua[0]: {BM.UADECAP_ROWS} rows of meta_uadecap (about 31 pF), below the bank', 'Bank')
+    for box, name, sub, nets in BM.UA_SUB:
+        blocks['ua_decoupling']['insts'].append((name, 'block', sub, {'VUA': 'ua[0]'}))
+    DEVTITLE = {'meta_dut_j3a': 'N2: jamb-latch flip-flop j3a, 3.3 V transistors (master NMOS 4 x 1 um, PMOS 2 x 1 um, write 2 um, '
+                                'data 4 um; minimum slave; L = 0.28 um)',
+                'meta_ls': 'Level shifter of N4: q and qb (swing 0 to ua[0]) to out (0 to 3.3 V); input NMOS 2 x 1 um, '
+                           'cross-coupled PMOS 0.3 um, output inverter; 3.3 V transistors, L = 0.28 um'}
     for sub, devs in BM.BANK_DEVICE_SUBCKTS.items():
-        add(sub, 'N2: jamb-latch flip-flop j3a, 3.3 V transistors (master NMOS 4 x 1 um, PMOS 2 x 1 um, write 2 um, '
-                 'data 4 um; minimum slave; L = 0.28 um)', 'Bank')
+        add(sub, DEVTITLE[sub], 'Bank')
         for d in devs:
             blocks[sub]['insts'].append((d['name'], 'mos', d, {'d': d['d'], 'g': d['g'], 's': d['s'], 'b': d['b']}))
     # controller blocks: the eight parts of compact_control
@@ -335,7 +375,9 @@ def pin_dirs(cellkind, ref):
     if cellkind == 'block':
         return {'meta_dut_baseline': (['d', 'clk'], ['q']), 'meta_dut_keeper': (['d', 'clk'], ['q']),
                 'meta_dut_forward': (['d', 'clk'], ['q']),
-                'meta_dut_n3ffb': (['d', 'clk'], ['q']), 'meta_dut_j3a': (['d', 'clk'], ['q'])}[ref]
+                'meta_dut_n3ffb': (['d', 'clk'], ['q']), 'meta_dut_j3a': (['d', 'clk'], ['q']),
+                'meta_dut_n4': (['d', 'clk', 'VUA'], ['q', 'qb']), 'meta_ls': (['q', 'qb'], ['out']),
+                'meta_uadecap': (['VUA'], [])}[ref]
     return [], []
 
 def block_ports(blocks, name, context_nets):
@@ -422,19 +464,26 @@ PLACE = {
     'bank_trial_clock': {'bank_a_ff': (300, 0), 'bank_a_inv': (560, 0), 'bank_b_ff': (820, 20)},
     'bank_capture_drivers': {'bank_cap0': (240, 0), 'bank_cap1': (440, 0)},
     'bank_data_input': {'bank_data0': (240, 0), 'bank_data1': (440, 0)},
-    'bank_duts': {'bank_n1': (300, 0), 'bank_n2': (300, 130), 'bank_n3': (300, 260)},
-    'bank_selector': {'bank_tie': (240, 0), 'bank_select': (500, 60)},
+    'bank_duts': {'bank_n1': (300, 0), 'bank_n2': (300, 130), 'bank_n3': (300, 260), 'bank_n4': (300, 400),
+                  'bank_ls': (700, 400)},
+    'bank_selector': {'bank_select': (500, 60)},
+    'meta_dut_n4': {**DUT_PLACE, 'u_qbi': (1250, 60)},
+    'meta_ls': {'mn1_0': (240, 160), 'mn1_1': (400, 160), 'mn2_0': (720, 160), 'mn2_1': (880, 160),
+                'mp1_0': (320, -20), 'mp2_0': (800, -20), 'mno_0': (1160, 160), 'mpo_0': (1160, -20)},
+    'meta_uadecap': {f'u_c{k}': (240 + 200 * (k % 8), 200 * (k // 8)) for k in range(BM.UADECAP_CELLS)},
+    'ua_decoupling': {f'ua_decap{k}': (300 + 300 * (k % 6), 150 * (k // 6)) for k in range(BM.UADECAP_ROWS)},
     'bank_early_observer': {'bank_obs0': (240, 0), 'bank_obs1': (440, 0), 'bank_observer': (700, 20)},
     'joins': {'join_q': (300, 0), 'join_e': (300, 130)},
 }
 COLUMN_TEXT = {
     'meta_dut_baseline': [(270, -20, 'master door'), (500, -20, 'master latch (measured)'), (730, -20, 'slave door'), (960, -20, 'slave latch')],
 }
-for k in ('meta_dut_keeper', 'meta_dut_forward', 'meta_dut_n3ffb'):
+for k in ('meta_dut_keeper', 'meta_dut_forward', 'meta_dut_n3ffb', 'meta_dut_n4'):
     COLUMN_TEXT[k] = COLUMN_TEXT['meta_dut_baseline']
 # Pre-layout wiring estimate on the master nodes (as in every reported simulation). Not part of
 # chip.cdl: after layout, extraction supplies the real wiring capacitance.
-WIRING = {'meta_dut_baseline': True, 'meta_dut_keeper': True, 'meta_dut_forward': True, 'meta_dut_n3ffb': True}
+WIRING = {'meta_dut_baseline': True, 'meta_dut_keeper': True, 'meta_dut_forward': True, 'meta_dut_n3ffb': True,
+          'meta_dut_n4': True}
 
 def block_scene(name, blk, ins, outs, symref):
     sc = Scene(name)
@@ -501,14 +550,17 @@ HIER = OrderedDict([
     ('chip', ['data_input', 'capture_drivers', 'duts', 'selector', 'early_observer', 'controller', 'monitors', 'pin_drivers',
               'joins', 'bank']),
     ('controller', [b[0] for b in BM.CTRL_BLOCKS]),
-    ('bank', ['bank_trial_clock', 'bank_capture_drivers', 'bank_data_input', 'bank_duts', 'bank_selector', 'bank_early_observer']),
+    ('bank', ['bank_trial_clock', 'bank_capture_drivers', 'bank_data_input', 'bank_duts', 'bank_selector', 'bank_early_observer',
+              'ua_decoupling']),
 ])
 SUB_OF = {'meta_dut_baseline': 'duts', 'meta_dut_keeper': 'duts', 'meta_dut_forward': 'duts',
-          'meta_dut_n3ffb': 'bank_duts', 'meta_dut_j3a': 'bank_duts'}
+          'meta_dut_n3ffb': 'bank_duts', 'meta_dut_j3a': 'bank_duts', 'meta_dut_n4': 'bank_duts', 'meta_ls': 'bank_duts',
+          'meta_uadecap': 'ua_decoupling'}
 COMPOSITE_TITLE = {
     'chip': 'tt_um_metastability_characterizer: the whole tile (GF180, 1x2 custom-GDS template)',
     'controller': 'Controller (src/gf180/compact_control.v, 93 cells, 1,388 transistors), split into its eight parts',
-    'bank': 'Flip-flop bank: three more flip-flops under test, their own capture copy, selector and early observer',
+    'bank': 'Flip-flop bank: four more flip-flops under test (N4 on ua[0]), their own capture copy, selector and early observer, '
+            'and the decoupling of ua[0]',
 }
 
 def composite_scene(name, children, ports, toplevel_pins=None):

@@ -1,5 +1,10 @@
 # Ways the tile could fail, and what covers each (26 Nov 2026)
 
+**Layout of 6 Dec 2026.** The analog pin `ua[0]` now supplies a fourth bank flip-flop, N4, through its own rail and
+n-well, with a level shifter to the 3.3 V supply and 31 pF of decoupling. Entries 2.1, 2.2, 5.6 to 5.8 and 7.1 change
+and entries 5.11, 5.12 and 6.10 are added; their state is in `verification/analog_pin/README.md`, Section 5. The rest
+of the layout of 5 Dec, below, is unchanged.
+
 **Layout of 5 Dec 2026.** The analog delay line and its wire from `ua[0]` were removed (the pin stays, reserved, connected to nothing) and the early observer of DUT1 to DUT4 is
 clocked from `ui[5]`. Entries 2.1, 2.2, 3.1, 4.1, 4.2, 5.4, 5.7 to 5.10, 6.1, 6.4 and 6.7 change; their state for
 that layout is in `verification/early_clock/README.md`, Section 4. The rest of this file describes the layout of 26

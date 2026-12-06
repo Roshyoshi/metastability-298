@@ -1,0 +1,98 @@
+{
+ "geometry": [],
+ "shorts": [],
+ "opens": [],
+ "pins_joined_inside_cell": [
+  {
+   "instance": "bank_cap0",
+   "pin": "I",
+   "cell": "inv_4",
+   "metal1_pieces": 2
+  },
+  {
+   "instance": "bank_cap1",
+   "pin": "I",
+   "cell": "inv_12",
+   "metal1_pieces": 2
+  },
+  {
+   "instance": "cap0",
+   "pin": "I",
+   "cell": "inv_4",
+   "metal1_pieces": 2
+  },
+  {
+   "instance": "cap1",
+   "pin": "I",
+   "cell": "inv_12",
+   "metal1_pieces": 2
+  }
+ ],
+ "antenna_over": [],
+ "antenna_worst": [
+  {
+   "step": "M3",
+   "net": "controller/k[13]",
+   "ratio": 188.0,
+   "limit": 400.0,
+   "gate_um2": 0.675,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M3",
+   "net": "controller/k[14]",
+   "ratio": 160.8,
+   "limit": 400.0,
+   "gate_um2": 0.523,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M4",
+   "net": "ui_in[4]",
+   "ratio": 159.3,
+   "limit": 400.0,
+   "gate_um2": 0.519,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M4",
+   "net": "ui_in[2]",
+   "ratio": 151.6,
+   "limit": 400.0,
+   "gate_um2": 1.003,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M3",
+   "net": "q[2]",
+   "ratio": 148.5,
+   "limit": 400.0,
+   "gate_um2": 0.501,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M3",
+   "net": "ui_in[4]",
+   "ratio": 143.5,
+   "limit": 400.0,
+   "gate_um2": 0.519,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M3",
+   "net": "q[3]",
+   "ratio": 138.6,
+   "limit": 400.0,
+   "gate_um2": 0.501,
+   "diff_um2": 0.0
+  },
+  {
+   "step": "M3",
+   "net": "controller/k[15]",
+   "ratio": 136.5,
+   "limit": 400.0,
+   "gate_um2": 0.523,
+   "diff_um2": 0.0
+  }
+ ]
+}
