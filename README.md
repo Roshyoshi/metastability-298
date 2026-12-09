@@ -2,7 +2,7 @@
 
 Measures flip-flop metastability resolution on GF180 silicon across four flip-flop designs, and a bank with two faster designs, a second copy of one of the four, and N4, a copy of one of the faster designs supplied from the analog pin `ua[0]` so that its time constant can be measured against its supply voltage. Pinout and usage: [docs/info.md](docs/info.md). Schematics, layout and checks: [README_analog.md](README_analog.md).
 
-Project book: [book/metastability_characterizer_book_2026-12-04.pdf](book/metastability_characterizer_book_2026-12-04.pdf) (668 pages; describes the design as of 4 Dec 2026 and is being updated to the submitted design). Oral-exam slides: [presentation/oral_exam_slides_2026-12-09.pptx](presentation/oral_exam_slides_2026-12-09.pptx).
+Project documentation, in the folder `documentation/`: [the documentation](documentation/metastability_characterizer_documentation_2026-12-04.pdf) (668 pages; describes the design as of 4 Dec 2026 and is being updated to the submitted design) and [the oral-exam slides](documentation/oral_exam_slides_2026-12-09.pptx).
 
 On the shuttle: the layout of 26 Nov 2026, GDS SHA-1 `b4e58624e51f5181f5d6e8b6fd023a27071e351e`, submitted as commit 02c3891. The layout of 5 Dec 2026 (early edge from `ui[5]`, delay line removed; GDS SHA-1 `23e4dbe53bd4115f1c500f7d207293e56820c1c6`) is not on the shuttle unless it is submitted as a new revision before 7 Dec 2026 20:00 UTC. 3D view of the layout of the `main` branch: [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=gf180mcuD&model=https%3A%2F%2Froshyoshi.github.io%2Fmetastability-298%2F%2Ftinytapeout.oas).
 
