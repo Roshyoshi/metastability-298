@@ -572,9 +572,11 @@ Electron Devices*, vol. 16, pp. 338-347, 1969; Hastings, Sections 4.1.2 and 14.3
 per um of wire width and 0.18 mA per via at 125 C. *This tile:* the largest average current is 10 uA in a rail (limit 402 uA), 6 uA in a via (180 uA) and 30 uA in a stripe (1340 uA): at most 3.2 % of a limit.
 
 **Decoupling.** A capacitor between the supplies close to a cell supplies its switching current locally, so the
-current does not have to come through the wire resistance and inductance. *This tile:* none is added. The tile
-has 4.1 pF between its supplies from its own transistors and wires. The drops above do not threaten function
-or lifetime; the one that is not small, at N2, is the same in every trial.
+current does not have to come through the wire resistance and inductance. *This tile:* none is added on the main
+supply. The tile has 4.1 pF between its supplies from its own transistors and wires. The drops above do not threaten
+function or lifetime; the one that is not small, at N2, is the same in every trial. Since 6 Dec 2026, `ua[0]`,
+which supplies only N4, is decoupled by 31 pF (30 rows of `fillcap_16`), because N4's supply comes through the pad
+path; its effect on the time constant of N4 is in "N4 on the analog pin" and `verification/analog_pin/README.md`.
 
 **Coupling between wires.** A switching wire injects charge into its neighbours through the capacitance between
 them; the remedies are distance, a shield, or a low impedance on the victim (Hastings, Section 14.3.2; Razavi,

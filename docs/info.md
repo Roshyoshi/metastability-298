@@ -303,7 +303,8 @@ inputs of N4 no longer turn its PMOS transistors fully off. With V_UA at 0 V N4
 is unpowered, its level shifter holds one state and bank input 11 is a
 constant: the control of the earlier revisions.
 
-**Supply.** The path from the pad to the tile is specified at less than 500 Ω.
+**Supply.** Tiny Tapeout specifies the path from an analog pad to the tile at less than 500 Ω for sky130A
+and publishes no figure for GF180; the simulations below use 500 Ω.
 The tile decouples `ua[0]` with 30 rows of capacitor cells, about 31 pF, in the
 lower part of the tile. N4 draws almost nothing on average (it switches only
 when its data changes), but while its latch hangs near balance it draws about
