@@ -6,7 +6,9 @@ which the flip-flop's ordinary new value has not reached the early observer), p 
 exp(-d / tau), so the slope of ln p against d gives tau.
 
 Input:
-  survey.csv       t_ps, dut, events, trials, ... as written by metachar_host.save_csv. t is the
+  survey.csv       t_ps, dut, v_ua, events, trials, ... as written by metachar_host.save_csv or
+                   harness_log.py. dut is DUT1 to DUT4 or N1 to N4 (1 to 4 in older files mean
+                   DUT1 to DUT4); N4 is fitted separately at each voltage v_ua. t is the
                    delay of the early edge on ui_in[5] after the clock edge, as the bench set it.
                    d differs from t by the fixed delays of the pads, the board and the tile, so the
                    slope against t is that against d.
@@ -29,13 +31,29 @@ import argparse, csv, math
 import numpy as np
 
 
+def label(dut, v_ua=""):
+    """Key of one data set: 'DUT2', 'N1', or 'N4@1.500V' for N4 at a recorded voltage."""
+    dut = dut.strip()
+    name = "DUT" + dut if dut.isdigit() else dut.upper()
+    if name == "N4" and v_ua not in (None, ""):
+        name += "@%.3fV" % float(v_ua)
+    return name
+
+
 def load(survey, source="async"):
     data = {}
     for r in csv.DictReader(open(survey)):
         if r.get("source", "async") != source:
             continue
-        data.setdefault(int(r["dut"]), []).append((float(r["t_ps"]), int(r["events"]), int(r["trials"])))
+        key = label(r["dut"], r.get("v_ua", ""))
+        data.setdefault(key, []).append((float(r["t_ps"]), int(r["events"]), int(r["trials"])))
     return {k: sorted(v) for k, v in data.items()}
+
+
+# Ratios printed after the fits: (numerator, denominator). N3 is a copy of DUT3 in the bank and N4
+# at the 3.3 V supply is a copy of N1, so those two ratios should be 1 and check the instrument.
+RATIOS = [("DUT1", "DUT2"), ("DUT3", "DUT2"), ("DUT4", "DUT2"), ("N2", "N1"), ("N3", "DUT3"),
+          ("N4@3.300V", "N1")]
 
 
 def fit(points, dmin=-math.inf, dmax=math.inf):
@@ -137,17 +155,17 @@ def main():
         try:
             fits[dut] = fit(data[dut], a.dmin, a.dmax)
         except ValueError as ex:
-            print(f"dut{dut}: {ex}"); continue
+            print(f"{dut}: {ex}"); continue
         f = fits[dut]
-        print(f"dut{dut}: slope {f['slope_ps']:.1f} +/- {f['err_ps']:.1f} ps (scaled {f['err_scaled_ps']:.1f}) "
+        print(f"{dut}: slope {f['slope_ps']:.1f} +/- {f['err_ps']:.1f} ps (scaled {f['err_scaled_ps']:.1f}) "
               f"over {f['n_points']} settings, deviance/dof {f['deviance_dof']:.2f}")
         print("   local slopes (ps): " + ", ".join(f"{x:.0f}" for x in f["local_slopes_ps"]))
         if f["deviance_dof"] > 2:
             print("   WARNING: the points scatter more than counting allows; the range may reach into "
                   "the shoulder, or the delay drifted")
-    for num in (3, 4, 1):
-        if 2 in fits and num in fits:
-            print("DUT%d/DUT2 = %.3f +/- %.3f" % ((num,) + ratio(fits[num], fits[2], "err_scaled_ps")))
+    for num, den in RATIOS:
+        if num in fits and den in fits:
+            print("%s/%s = %.3f +/- %.3f" % ((num, den) + ratio(fits[num], fits[den], "err_scaled_ps")))
 
 
 if __name__ == "__main__":

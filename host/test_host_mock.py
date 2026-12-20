@@ -73,10 +73,17 @@ class Chip:
     """The tile as the host sees it."""
     def __init__(self):
         self.p_event = 0.0
+        self.p_func = None          # p(flip-flop, t_ps) for the survey test
+        self.t_ps = 0.0
         self.p_fault_block = 0.0
         self.toggling = False
         self.static = False
         self.reset_state()
+    def selected(self):
+        b = BOARD
+        if b.ui_in.bits[7]:
+            return "N%d" % (1 + (b.ui_in.bits[2] << 1 | b.ui_in.bits[1]))
+        return "DUT%d" % (1 + (b.uio_in.bits[6] << 1 | b.ui_in.bits[3]))
     def reset_state(self):
         self.run = False; self.t_run = None; self.k = 0; self.fault = 0; self.done = False
     def update(self):
@@ -96,9 +103,14 @@ class Chip:
                 p = 1.0 if self.short_d else 0.0
             elif self.static:
                 p = 0.0
+            elif self.p_func is not None:
+                p = self.p_func(self.selected(), self.t_ps)
             else:
                 p = self.p_event
-            self.k = sum(1 for _ in range(65_535) if random.random() < p) if 0 < p < 1 else int(65_535 * p)
+            if 0 < p < 1:
+                self.k = sum(1 for _ in range(65_535) if random.random() < p) if p > 0.01 else _poisson(65_535 * p)
+            else:
+                self.k = int(65_535 * p)
             self.nblock = getattr(self, 'nblock', 0) + 1
             self.fault = 1 if (self.p_fault_block and self.nblock % 3 == 0) else 0   # every third block
             self.done = True
@@ -108,6 +120,17 @@ class Chip:
         tt.uio_out.bits[3] = self.fault if self.done else 0
         byte = (self.k >> 8) & 0xFF if tt.ui_in.bits[0] else self.k & 0xFF
         tt.uo_out.bits = [(byte >> i) & 1 for i in range(8)]
+
+
+def _poisson(lam):
+    # Knuth; lam is small here
+    import math
+    L, k, q = math.exp(-lam), 0, 1.0
+    while True:
+        q *= random.random()
+        if q < L:
+            return k
+        k += 1
 
 
 class Pins:
@@ -155,6 +178,7 @@ sys.modules["time"] = real_time
 class FakeEdge:
     def set(self, t_ps):
         CHIP.short_d = t_ps < 1000
+        CHIP.t_ps = t_ps
         return t_ps
 
 
@@ -207,6 +231,59 @@ def main():
         pass
     BOARD.ui_in[4] = 0
     _advance(1e-3)
+
+    # Bank selection: ui[7] high, {ui[2], ui[1]} the input; DUT selection lowers ui[7] again
+    for name, (bank, code) in mh.FLIPFLOPS.items():
+        if name == "N4":
+            continue
+        c.select(name)
+        assert BOARD.ui_in.bits[7] == bank and CHIP.selected() == name, name
+        if bank:
+            assert (BOARD.ui_in.bits[2] << 1 | BOARD.ui_in.bits[1]) == code
+    # N4 is refused until a voltage in range has been recorded
+    try:
+        c.select("N4")
+        raise AssertionError("N4 selected without set_ua")
+    except RuntimeError:
+        pass
+    try:
+        c.set_ua(3.6)
+        raise AssertionError("set_ua accepted 3.6 V")
+    except ValueError:
+        pass
+    c.set_ua(1.5)
+    assert c.select("N4") == "N4" and CHIP.selected() == "N4"
+
+    # The bank's toggle drives uio[0] (and enables it as an RP2 output); release gives it back
+    c.select("N1")
+    c.toggle_data()
+    assert BOARD.uio_oe_pico.value == 0x41 and BOARD.pins.uio0.mode == Pin.OUT
+    c.external_data()
+    assert BOARD.uio_oe_pico.value == 0x40 and BOARD.pins.uio0.mode == Pin.IN
+    c.select("DUT2")
+    c.toggle_data()
+    assert BOARD.uio_oe_pico.value == 0x40 and BOARD.pins.ui_in6.mode == Pin.OUT
+    c.external_data()
+
+    # Survey -> save_csv -> fit_tau on counts drawn from known tails
+    import math, os, tempfile, fit_tau
+    tau = {"DUT2": 136.1, "DUT3": 113.9, "N1": 39.2, "N4": 193.0}
+    t_ref = {"DUT2": 4500.0, "DUT3": 4500.0, "N1": 3000.0, "N4": 3000.0}
+    CHIP.p_func = lambda ff, t: min(1.0, 2e-3 * math.exp(-(t - t_ref[ff]) / tau[ff]))
+    rows = []
+    for ffs, delays in ((["DUT2", "DUT3"], range(4500, 5101, 100)), (["N1"], range(3000, 3161, 20)),
+                        (["N4"], range(3000, 3801, 100))):
+        rows += c.survey(ffs, list(delays), min_events=400, max_blocks=20_000)
+    CHIP.p_func = None
+    path = os.path.join(tempfile.mkdtemp(), "survey.csv")
+    mh.save_csv(rows, path)
+    data = fit_tau.load(path)
+    assert set(data) == {"DUT2", "DUT3", "N1", "N4@1.500V"}, set(data)
+    for ff, s_true in tau.items():
+        key = "N4@1.500V" if ff == "N4" else ff
+        f = fit_tau.fit(data[key])
+        assert abs(f["slope_ps"] - s_true) < 4 * f["err_ps"] + 0.02 * s_true, (ff, f["slope_ps"], f["err_ps"])
+        print("survey %-9s true %6.1f ps, fitted %6.1f +/- %.1f ps" % (key, s_true, f["slope_ps"], f["err_ps"]))
     print("mock test passed:", out)
 
 
