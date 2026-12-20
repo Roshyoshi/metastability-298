@@ -40,6 +40,6 @@ set_false_path -from [get_ports {tt_k_byte[*] tt_done tt_fault}]
 set_false_path -from [get_ports tt_cap_mon]
 set_false_path -from [get_ports {btn_sweep sw_dut[*] sw_bank}]
 
-## slot_probe samples clk5 itself as data, only while the phase is still.
+## slot_probe samples the early clock (early_int, clk20s domain) as data, only while the phase is still.
 set_false_path -to [get_cells probe/early_s0_reg]
 set_false_path -to   [get_ports {uart_tx led[*]}]

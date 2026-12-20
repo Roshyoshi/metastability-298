@@ -1,16 +1,17 @@
 `timescale 1ns / 1ps
 `default_nettype none
 
-// The tile with the bank (design/compact-control, 26 Nov 2026), at the level
-// the harness sees it: the real controller (compact_control.v on the cell
-// models) and a behavioral front end.
+// The submitted tile (commit cd91b39, 6 Dec 2026), at the level the harness
+// sees it: the real controller (compact_control.v on the cell models) and a
+// behavioral front end.
 //
-//   DUT1-4: data ui[6], early clock from the ua[0] delay line (a fixed
-//           UA_DLY after the capture edge here), tau by {uio[6], ui[3]}.
+//   DUT1-4: data ui[6], early clock from ui[5] through two buffers
+//           (EARLY_DLY), tau by {uio[6], ui[3]}.
 //   bank:   data uio[0], early clock from ui[5], tau by {ui[2], ui[1]};
-//           input 11 is a constant 0.
+//           input 11 is N4, which follows its data only while N4_ON (ua[0]
+//           powered) and is a constant 0 otherwise.
 //   ui[7] chooses which pair (output, early sample) the controller reads.
-//   uio[4] monitors the capture edge, uio[5] the delay line's early clock.
+//   uio[4] monitors the capture edge, uio[5] the early clock from ui[5].
 //
 // The flip-flop model: if data last changed dt before capture and dt < T0,
 // the output takes TCQ + tau * ln(T0 / dt) to settle on the new value,
@@ -49,8 +50,8 @@ module tt_chip_model #(
     parameter integer WIDTH  = 16,
     parameter real CAP_DLY   = 0.5,  // capture -> capture_local
     parameter real BANK_ADV  = 0.3,  // bank capture this much before DUT1-4
-    parameter real EARLY_DLY = 0.27, // ui[5] -> bank early observer clock
-    parameter real UA_DLY    = 4.0,  // ua[0] delay line, fixed here
+    parameter real EARLY_DLY = 0.27, // ui[5] -> early observer clocks
+    parameter integer N4_ON  = 1,    // ua[0] powered
     parameter real MON_DLY   = 0.4,  // net -> monitor pin
     parameter real TCQ       = 2.0,  // DUT clock-to-Q, settled case
     parameter real T0        = 20.0, // dt below which the DUT is slow
@@ -93,7 +94,7 @@ module tt_chip_model #(
 
     assign #(CAP_DLY)            capture_local = capture;
     assign #(CAP_DLY - BANK_ADV) bank_cap      = capture;
-    assign #(UA_DLY)             early_clk     = capture_local;
+    assign #(EARLY_DLY)          early_clk     = ui_in[5];
     assign #(EARLY_DLY)          bank_obs_clk  = ui_in[5];
 
     wire [1:0] main_sel = {uio_in[6], ui_in[3]};
@@ -112,7 +113,7 @@ module tt_chip_model #(
         .clk (bank_cap), .d (uio_in[0]), .tau (bank_tau), .q (bank_raw)
     );
 
-    assign bank_q = (bank_sel == 2'd3) ? 1'b0 : bank_raw;
+    assign bank_q = (bank_sel == 2'd3 && N4_ON == 0) ? 1'b0 : bank_raw;
 
     always @(posedge early_clk)
         early_q <= #1 main_q;

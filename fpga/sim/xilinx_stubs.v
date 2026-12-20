@@ -11,7 +11,9 @@ module BUFG (
     assign O = I;
 endmodule
 
-// Clock forwarding only (D1 = 1, D2 = 0): Q follows C.
+// SAME_EDGE ODDR: D1 and D2 are taken on the rising edge of C; Q shows the
+// D1 sample while C is high and the D2 sample while C is low. With D1 = 1,
+// D2 = 0 it forwards C; with D1 = D2 it is an output register.
 module ODDR #(
     parameter DDR_CLK_EDGE = "SAME_EDGE",
     parameter INIT         = 1'b0,
@@ -25,11 +27,19 @@ module ODDR #(
     input  wire R,
     input  wire S
 );
-    assign Q = C ? D1 : D2;
+    reg q1 = INIT;
+    reg q2 = INIT;
+    always @(posedge C) begin
+        q1 <= D1;
+        q2 <= D2;
+    end
+    assign Q = C ? q1 : q2;
 endmodule
 
 // CLKOUT0 and CLKOUT1 from the divider settings. CLKOUT1 starts INIT_SLOT
-// CLKOUT0 periods late, which stands in for the unknown trial slot. Each
+// CLKOUT0 periods late, which stands in for the unknown trial slot (with
+// the divide by four in fabric, a late start leaves the divider that many
+// edges behind). Each
 // PSEN moves later CLKOUT1 edges by one VCO period / 56.
 module MMCME2_ADV #(
     parameter BANDWIDTH           = "OPTIMIZED",

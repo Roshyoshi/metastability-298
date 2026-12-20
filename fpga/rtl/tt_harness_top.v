@@ -3,36 +3,40 @@
 
 // FPGA harness for the metastability characterizer on Tiny Tapeout.
 //
-// It drives the bank's early clock (ui[5], bank_early_clock). DUT1 to DUT4
-// still take their early sample from the ua[0] delay line, so with sw_bank
-// low a sweep runs blocks on them at whatever ua[0] holds, and K should not
-// depend on the position.
+// It drives the early clock (ui[5], early_clock). In the submitted chip
+// (commit cd91b39) ui[5] clocks the early observer of DUT1 to DUT4 and that
+// of the bank, so a sweep measures whichever flip-flop the switches select.
 //
 // The FPGA owns both clocks that d depends on. One MMCM makes the chip's
-// 20 MHz clock and a 5 MHz early-sample clock. The chip captures on one
-// 20 MHz edge in four (one 200 ns trial), so the early clock has exactly one
-// rising edge per trial, and the MMCM's fine phase shift on it sets d.
+// 20 MHz clock and a second, phase-shifted 20 MHz clock; the 5 MHz early
+// clock is that second clock divided by four in the fabric. The chip
+// captures on one 20 MHz edge in four (one 200 ns trial), so the early clock
+// has exactly one rising edge per trial, and the MMCM's fine phase shift on
+// the clock that makes it sets d.
 //
 // After lock:
 //   1. Reset the chip, let it run trials.
 //   2. Read which 50 ns slot the capture and the early clock each sit in:
 //      the capture from the chip's monitor pin uio[4], the early clock from
 //      the FPGA's own copy (slot_probe).
-//   3. Shift the early clock by whole slots (1680 fine steps each) until
+//   3. Shift the early clock by whole slots (3360 fine steps each) until
 //      both sit in the same slot, and measure again to check. That position
 //      is step 0.
 // A button press then sweeps the fine phase from SWEEP_LO to SWEEP_HI, runs
 // one block per point and prints one line per point on the UART.
 //
-// One fine step is 1/56 of the VCO period: 1 / (600 MHz * 56) = 29.76 ps.
-// d = step * 29.76 ps + d0, where d0 is the fixed skew of the two pin paths.
+// One fine step is 1/56 of the VCO period: 1 / (1200 MHz * 56) = 14.88 ps.
+// d = step * 14.88 ps + d0, where d0 is the fixed skew of the two pin paths
+// plus the chip's own offset (1.40 ns on the extracted layout).
+// 5 MHz cannot come straight from the MMCM at a 1200 MHz VCO (an output
+// divides by at most 128), hence the divide by four in the fabric.
 // The slope of ln(K) against d, which is -1/tau, does not depend on d0.
 //
 // UART lines, 115200 8N1:
 //   # A n      aligned after moving the early clock n slots
 //   # E n      alignment failed, slots still differ by n (or ? on timeout)
-//   # D n      sweep starts; n = {sw_bank, sw_dut}: 0-3 DUT1-4, 4-6 N1-N3,
-//              7 the bank's constant 0
+//   # D n      sweep starts; n = {sw_bank, sw_dut}: 0-3 DUT1-4, 4-7 N1-N4
+//              (N4 counts only while the bench powers ua[0])
 //   PPPP KKKK F  position (hex, signed), K (hex), fault (0/1)
 //   # T 0      a block timed out; sweep aborted
 //   # Z 0      sweep finished
@@ -44,12 +48,12 @@ module tt_harness_top #(
     parameter integer SETTLE_CYCLES = 5_000,      // 50 us, 250 trials
     parameter integer READ_CYCLES   = 200,        // 2 us per result byte
     parameter integer BLOCK_TIMEOUT = 10_000_000, // 100 ms; a block is 13.1 ms
-    parameter integer SLOT_STEPS    = 1680,       // 50 ns / 29.76 ps
-    // K starts to fall 2.7 to 3.7 ns after the clock edge at the pins
-    // (docs/info.md, bank timing, typical corner), plus the board skew.
-    parameter integer SWEEP_LO      = -50,        // -1.5 ns
-    parameter integer SWEEP_HI      = 250,        // +7.4 ns
-    parameter integer SWEEP_INC     = 1           // 29.8 ps
+    parameter integer SLOT_STEPS    = 3360,       // 50 ns / 14.88 ps
+    // K starts to fall about 3 to 4 ns after the clock edge at the pins
+    // (docs/info.md, floors, typical corner), plus the board skew.
+    parameter integer SWEEP_LO      = -100,       // -1.5 ns
+    parameter integer SWEEP_HI      = 500,        // +7.4 ns
+    parameter integer SWEEP_INC     = 1           // 14.9 ps
 ) (
     input  wire       clk100,
     input  wire       btn_sweep,
@@ -61,7 +65,7 @@ module tt_harness_top #(
     // To and from the Tiny Tapeout chip.
     output wire       tt_clk,      // clk
     output wire       tt_rst_n,    // rst_n
-    output wire       tt_early,    // ui[5]  bank_early_clock
+    output wire       tt_early,    // ui[5]  early_clock
     output reg        tt_byte_sel, // ui[0]
     output reg        tt_start,    // ui[4]
     output reg  [1:0] tt_dut_sel,  // {uio[6], ui[3]}
@@ -85,9 +89,9 @@ module tt_harness_top #(
     wire clk;
     wire clkfb;
     wire clk20_mmcm;
-    wire clk5_mmcm;
+    wire clk20s_mmcm;
     wire clk20;
-    wire clk5;
+    wire clk20s;
     wire locked;
     wire psen;
     wire psincdec;
@@ -95,21 +99,19 @@ module tt_harness_top #(
 
     BUFG clk100_bufg (.I(clk100), .O(clk));
 
-    // VCO = 100 MHz * 6 = 600 MHz. CLKOUT0 = 600 / 30 = 20 MHz, CLKOUT1 =
-    // 600 / 120 = 5 MHz. Only CLKOUT1 is phase shifted. The step is 1/56 of
-    // the VCO period, so a faster VCO would step finer, but CLKOUT1 divides
-    // by at most 128 and 5 MHz needs VCO <= 640 MHz.
-    // SPONGE: N1 and N2 have tau of 20 to 66 ps; docs/info.md asks for
-    //         steps of about 15 ps. That needs VCO = 1200 MHz, a phase-
-    //         shifted 20 MHz on CLKOUT1 and the divide by 4 in fabric.
+    // VCO = 100 MHz * 12 = 1200 MHz, the highest VCO frequency DS181 allows
+    // for the -1 speed grade of the Arty A7's XC7A35T and XC7A100T (Vivado
+    // refuses a VCO out of range). CLKOUT0 = 1200 / 60 = 20 MHz, the chip's
+    // clock. CLKOUT1 = 1200 / 60 = 20 MHz, phase shifted in steps of 1/56 of
+    // the VCO period, 14.88 ps; the early clock is made from it below.
     MMCME2_ADV #(
         .BANDWIDTH           ("OPTIMIZED"),
         .COMPENSATION        ("INTERNAL"),
         .DIVCLK_DIVIDE       (1),
-        .CLKFBOUT_MULT_F     (6.0),
+        .CLKFBOUT_MULT_F     (12.0),
         .CLKIN1_PERIOD       (10.0),
-        .CLKOUT0_DIVIDE_F    (30.0),
-        .CLKOUT1_DIVIDE      (120),
+        .CLKOUT0_DIVIDE_F    (60.0),
+        .CLKOUT1_DIVIDE      (60),
         .CLKOUT1_USE_FINE_PS ("TRUE")
     ) mmcm (
         .CLKIN1   (clk100),
@@ -118,7 +120,7 @@ module tt_harness_top #(
         .CLKFBIN  (clkfb),
         .CLKFBOUT (clkfb),
         .CLKOUT0  (clk20_mmcm),
-        .CLKOUT1  (clk5_mmcm),
+        .CLKOUT1  (clk20s_mmcm),
         .PSCLK    (clk),
         .PSEN     (psen),
         .PSINCDEC (psincdec),
@@ -133,18 +135,36 @@ module tt_harness_top #(
         .DWE      (1'b0)
     );
 
-    BUFG clk20_bufg (.I(clk20_mmcm), .O(clk20));
-    BUFG clk5_bufg  (.I(clk5_mmcm),  .O(clk5));
+    BUFG clk20_bufg  (.I(clk20_mmcm),  .O(clk20));
+    BUFG clk20s_bufg (.I(clk20s_mmcm), .O(clk20s));
 
-    // Both clocks leave through the same kind of output register, so their
-    // paths to the pins match. What remains is fixed and goes into d0.
+    // The early clock: clk20s divided by four. early_d is high for two of
+    // every four clk20s periods; the output register below turns it into a
+    // pin level whose rising edge sits on a clk20s rising edge. A fine phase
+    // step moves every clk20s edge, and so the early edge, by 14.88 ps; the
+    // MMCM moves its edges without dropping or adding one, so the divider
+    // keeps its count through a sweep of any length.
+    reg [1:0] div = 2'd0;
+    always @(posedge clk20s)
+        div <= div + 2'd1;
+    wire early_d = (div == 2'd3) || (div == 2'd0);
+
+    // Copy of the pin level for the slot probe, from the same edge.
+    reg early_int = 1'b0;
+    always @(posedge clk20s)
+        early_int <= early_d;
+
+    // Both clocks leave through an ODDR clocked by their own 20 MHz clock, so
+    // their paths to the pins match: tt_clk forwards clk20 (D1 = 1, D2 = 0),
+    // tt_early registers early_d (D1 = D2). What remains is fixed and goes
+    // into d0.
     ODDR #(.DDR_CLK_EDGE("SAME_EDGE"), .INIT(1'b0), .SRTYPE("SYNC")) clk20_fwd (
         .Q(tt_clk), .C(clk20), .CE(1'b1), .D1(1'b1), .D2(1'b0), .R(1'b0),
         .S(1'b0)
     );
-    ODDR #(.DDR_CLK_EDGE("SAME_EDGE"), .INIT(1'b0), .SRTYPE("SYNC")) clk5_fwd (
-        .Q(tt_early), .C(clk5), .CE(1'b1), .D1(1'b1), .D2(1'b0), .R(1'b0),
-        .S(1'b0)
+    ODDR #(.DDR_CLK_EDGE("SAME_EDGE"), .INIT(1'b0), .SRTYPE("SYNC")) early_fwd (
+        .Q(tt_early), .C(clk20s), .CE(1'b1), .D1(early_d), .D2(early_d),
+        .R(1'b0), .S(1'b0)
     );
 
     // ------------------------------------------------------------ chip reset
@@ -169,7 +189,7 @@ module tt_harness_top #(
     slot_probe probe (
         .clk20     (clk20),
         .cap_mon   (tt_cap_mon),
-        .early_ref (clk5),
+        .early_ref (early_int),
         .diff      (slot_diff),
         .stable    (slot_stable)
     );

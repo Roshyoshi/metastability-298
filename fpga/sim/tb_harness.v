@@ -13,9 +13,9 @@
 // The model's tau is 1 ns, far above silicon, so a short block shows the
 // slope; the harness does not care what tau is.
 
-// BANK = 1 sweeps bank input SEL (N1-N3) through ui[5]; BANK = 0 runs DUT
-// SEL, whose early clock is the fixed delay line, so K must not depend on
-// the position.
+// BANK = 1 sweeps bank input SEL (N1-N4); BANK = 0 sweeps DUT SEL. In the
+// submitted chip both take their early clock from ui[5], so K must fall
+// with the position in both cases. One step is 14.88 ps.
 module tb_harness #(
     parameter integer INIT_SLOT = 1,
     parameter integer BANK      = 1,
@@ -54,8 +54,8 @@ module tb_harness #(
         .READ_CYCLES   (50),
         .BLOCK_TIMEOUT (100_000),
         .SWEEP_LO      (0),
-        .SWEEP_HI      (300),
-        .SWEEP_INC     (10)
+        .SWEEP_HI      (600),
+        .SWEEP_INC     (20)
     ) harness (
         .clk100       (clk100),
         .btn_sweep    (btn),

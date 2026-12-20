@@ -12,10 +12,10 @@
 // high sample names the slot that launched the pulse as long as the round
 // trip (FPGA pin -> chip -> monitor -> FPGA pin) is under 25 ns.
 //
-// early_ref is the FPGA's own 5 MHz clock, not a chip pin: the chip's early
-// monitor (uio[5]) shows the ua[0] delay line, not the bank's ui[5] input.
-// The two ODDRs give clk20 and clk5 the same latency to their pins, so the
-// slot of clk5 inside the FPGA is the slot of ui[5] at the chip.
+// early_ref is the FPGA's own copy of the early clock, a register on the
+// same clk20s edge as the pin's output register, not a chip pin: the probe
+// then needs no round trip through the chip for it. (In the submitted chip
+// the monitor uio[5] does copy ui[5], so it could serve instead.)
 //
 //   slot      0     1     2     3     0
 //   clk20   _/~\_/~\_/~\_/~\_/~\_
