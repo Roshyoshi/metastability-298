@@ -311,7 +311,8 @@ when its data changes), but while its latch hangs near balance it draws about
 1.25 mA at 3.3 V, 0.16 mA at 2.0 V and 0.02 mA at 1.5 V. Through 500 Ω, the
 decoupling holds the supply of N4 within 75 mV after 2 ns at balance at
 3.3 V (18 mV after 4 ns at 2.0 V), and the latch then resolves with a τ 0.4 %
-(1.9 %) longer than on an ideal supply (simulated). Drive `ua[0]` from a low-noise source with a
+(1.9 %) longer than on an ideal supply (simulated); from 1.6 V down to 1.2 V the
+lengthening is 1.6 % to 0.6 %. Drive `ua[0]` from a low-noise source with a
 capacitor of at least 100 nF at the board pin, and record V_UA at the pin.
 
 **Timing.** At V_UA = 3.3 V (typical corner, layout) the new

@@ -111,7 +111,7 @@ That file describes the layout of 26 Nov. For this layout:
 | 2.2 | Netlist against schematic | SAME CIRCUIT, 2,012 transistors, no diode |
 | 3.1 | Trial sequence, counter, read-out | whole extracted tile at four corners: busy, done and fault right; events as the floors predict: 4 of 4 with *t* = 2 ns, 0 of 4 with *t* = 14 ns at slow 3.0 V 125 C (Section 3) |
 | 4.1 | The delay cannot reach the settings the measurement needs | no longer a limit of the tile: *t* is set off the chip, and *d* = *t* − 1.40 ns over any range. It becomes a requirement on the bench: steps of known size (6.7) |
-| 4.2 | Floors at other corners | DUT2 at fast 3.6 V −40 C and slow 3.0 V 125 C (Section 3); DUT1, DUT3 and DUT4 not computed there |
+| 4.2 | Floors at other corners | DUT2 at fast 3.6 V −40 C and slow 3.0 V 125 C (Section 3); DUT1, DUT3, DUT4 and N1 to N4 at both corners on the submitted layout in `verification/corners_and_sag/` (20 Dec 2026) |
 | 5.4 | The supply disturbance moves *d* | the delay-sensitive stage is gone; the path from `ui[5]` is two buffers and that from the clock the controller's capture logic, both full-swing CMOS. Not simulated with the resistive supply model |
 | 5.7 | ESD on `ua[0]` | no longer applies until the reserved circuit is drawn: the pin reaches no gate or diffusion, only the stub |
 | 5.8 | 3.3 V transistors over-stressed | unchanged; `ua[0]` reaches no transistor |

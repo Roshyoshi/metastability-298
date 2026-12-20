@@ -123,7 +123,8 @@ data changes. The sag through the pad path (`tools/droop.py`, `sim/droop.json`):
 supply of N4 down to 3.225 V, and the latch released then grows with τ = 39.32 ps against 39.15 ps on an ideal
 supply (+0.4 %); held 4 ns at V_UA = 2.0 V, the supply falls to 1.982 V and τ is 70.14 ps against 68.83 ps (+1.9 %).
 The longer an event, the lower V_UA at its end, so the count of the latest events falls a little more slowly than
-the latch's τ predicts; comparing N4 at V_UA = 3.3 V with N1 on the same chip bounds this.
+the latch's τ predicts; comparing N4 at V_UA = 3.3 V with N1 on the same chip bounds this. From 1.2 to 1.6 V the
+same bench (20 Dec 2026, `verification/corners_and_sag/`) gives +0.6 % at 1.2 V to +1.6 % at 1.6 V.
 
 **Whole tile** (`layout/run_layout.sh` and `layout/make_tb_chip.py`: reset, START and four counted trials of the whole
 tile, 1.6 us, typical corner; logs in `layout/`):
@@ -146,7 +147,7 @@ The 0.4 to 0.6 uA more than on 5 Dec is the clock input of N4 on the bank's capt
 | 5.6 | Latch-up | the n-well of N4 and of the decoupling rows is on `ua[0]`, which must stay between 0 V and `VDPWR`; it is tied by the tap cells of every row (one every 19.04 um in the decoupling rows, the taps of N1's block in N4). The inputs from the 3.3 V domain reach only gates in it |
 | 5.7 | ESD on `ua[0]` | open, changed: the pin now reaches the PMOS sources and n-wells of N4 and of the decoupling rows (the gates of the decoupling cells are held through their own transistors, not tied to the pin). The well-to-substrate junction clamps negative excursions; protection otherwise that of Tiny Tapeout's pad and analog switch |
 | 5.8 | 3.3 V transistors over-stressed | bounded if V_UA stays at or below `VDPWR` (at most 3.6 V): N4 and the level shifter are 3.3 V transistors; `docs/info.md` states the limit |
-| 5.11 (new) | The supply of N4 sags through the pad path while its latch resolves | bounded: Section 4 ("Supply of N4") |
+| 5.11 (new) | The supply of N4 sags through the pad path while its latch resolves | simulated: τ at most 1.9 % longer from 1.2 to 3.3 V (Section 4, "Supply of N4"; `verification/corners_and_sag/`) |
 | 5.12 (new) | `ua[0]` left floating | open: the level shifter's inputs then float and it may draw a static current from `VDPWR`, limited by its 0.3 um PMOS; `docs/info.md` asks for 0 V when N4 is not measured |
 | 6.10 (new) | The level shifter adds its own lateness to N4's count | bounded: its delay depends on V_UA (Section 1) but not on how late N4 resolves, so it shifts the floor and not the slope; N4 against N1 at V_UA = 3.3 V checks it |
 | 7.1 | τ outside the range the instrument can measure | N4: 27.6 ps (fast corner, V_UA = 3.6 V) to 1.8 ns (slow corner, 1.2 V), Section 4. Below about 1.2 V τ exceeds a few ns and the later samples at 50 and 100 ns stop being certain (V_UA = 1.0 V: 16.5 ns at the typical corner) |

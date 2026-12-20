@@ -1,0 +1,31 @@
+droop|cd <out>; python3 <repo>/verification/analog_pin/tools/droop.py <work>/cut.spice droop_low.json typical:3.3:27:1.6:4 typical:3.3:27:1.5:4
+chk_d2rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post typical 3.3 27 2 rise
+f_ss_d1rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 1 rise
+f_ss_d1fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 1 fall
+f_ss_d3rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 3 rise
+f_ss_d3fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 3 fall
+f_ss_d4rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 4 rise
+f_ss_d4fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ss 3.0 125 4 fall
+f_ff_d1rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 1 rise
+f_ff_d1fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 1 fall
+f_ff_d3rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 3 rise
+f_ff_d3fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 3 fall
+f_ff_d4rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 4 rise
+f_ff_d4fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_obs.py <work>/cut.spice floors post ff 3.6 -40 4 fall
+b_ss_n1rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n1 rise
+b_ss_n1fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n1 fall
+b_ss_n2rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n2 rise
+b_ss_n2fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n2 fall
+b_ss_n3rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n3 rise
+b_ss_n3fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n3 fall
+b_ff_n1rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n1 rise
+b_ff_n1fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n1 fall
+b_ff_n2rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n2 rise
+b_ff_n2fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n2 fall
+b_ff_n3rise|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n3 rise
+b_ff_n3fall|cd <out>; python3 <repo>/verification/early_clock/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n3 fall
+n4_ss_rise|cd <out>; UA=3.0 XTOL=5e-12 python3 <repo>/verification/analog_pin/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n4 rise
+n4_ss_fall|cd <out>; UA=3.0 XTOL=5e-12 python3 <repo>/verification/analog_pin/tools/floor_bank.py <work>/cut.spice floors post ss 3.0 125 n4 fall
+n4_ff_rise|cd <out>; UA=3.6 XTOL=5e-12 python3 <repo>/verification/analog_pin/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n4 rise
+n4_ff_fall|cd <out>; UA=3.6 XTOL=5e-12 python3 <repo>/verification/analog_pin/tools/floor_bank.py <work>/cut.spice floors post ff 3.6 -40 n4 fall
+droop2|cd <out>; python3 <repo>/verification/analog_pin/tools/droop.py <work>/cut.spice droop_low.json typical:3.3:27:1.4:4 typical:3.3:27:1.3:7 typical:3.3:27:1.2:17

@@ -1,0 +1,21 @@
+{
+ "tag": "post",
+ "ff": "n4",
+ "ua": 3.6,
+ "pol": "fall",
+ "corner": "ff",
+ "vdd": 3.6,
+ "temp": -40.0,
+ "body": "<work>/cut.spice",
+ "x_floor_s": [
+  1.37470703125e-09,
+  1.3777343750000001e-09
+ ],
+ "t_floor_ps": [
+  1368.83,
+  1371.86
+ ],
+ "arrival_bank_selected_q_ps": 1151.49,
+ "simulations": 13,
+ "wall_s": 693.5
+}

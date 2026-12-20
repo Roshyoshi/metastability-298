@@ -671,6 +671,7 @@ assumptions. The order of work at the bench is therefore from checks that need n
   extraction of one version by 3 to 5 % in delay. tau and the floors were not computed on the flat extraction.
 - **The supply outside the tile, the substrate and mismatch** are not modelled; `verification/FAILURE_SPACE.md`
   lists these and the other open entries.
+- **Floors at the corners and the supply of N4** were completed on 20 Dec 2026 (`verification/corners_and_sag/`).
 - **N2 on the present layout.** The count model of N2 was computed at the typical corner only. The capture edge and
   the latch slow down together: the edge rises in 174, 290 and 544 ps at the fast, the typical and the slow corner,
   where the latch of N2 has 20.3, 29.6 and 48.1 ps. Captures at the slow corner, with falling data, give a step of
