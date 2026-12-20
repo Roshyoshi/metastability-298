@@ -653,16 +653,15 @@ assumptions. The order of work at the bench is therefore from checks that need n
 ## Still open
 - **LVS on ecetesla0.** No longer applies: the device that Magic named differently with the PDK of ecetesla0,
   the timing capacitor `MCT` of the delay line, was removed with the delay line on 5 Dec 2026.
-- **Tiny Tapeout.** Submitted: the layout of 26 Nov, commit 02c3891 (GDS SHA-1
-  `b4e58624e51f5181f5d6e8b6fd023a27071e351e`). Its `gds` workflow (run 45834998571) passed the precheck with 0
-  violations in the KLayout rule deck and in the antenna deck. It was submitted in the Tiny Tapeout app as a new
-  revision of project 6616 (pull request 74 on `TinyTapeout/tinytapeout-gf-26c`), and on 29 Nov 2026 the
-  shuttle's record of the project, `projects/tt_um_metastability_characterizer/commit_id.json`, names 02c3891.
-  The earlier revisions were 22956c2 (pull request 52, the old controller) and e449093 (pull request 65, the bank
-  with its first capture driver). The layout of 5 Dec 2026 changes the GDS: to reach the chip it has to be
-  pushed, pass the `gds` workflow and be submitted as a new revision before the shuttle closes on 7 Dec 2026 at
-  20:00 UTC. It stays on the analog 1x2 template with `analog_pins: 1`, as the shuttle's record of the project
-  (`"analog": true`) has it.
+- **Tiny Tapeout.** Submitted: the layout of 6 Dec 2026, commit cd91b39 (GDS SHA-1
+  `381b218151951251ee96f7e7462cae2433f3f195`), whose `gds` workflow (run 19) passed the precheck. It was submitted in
+  the Tiny Tapeout app with "Submit a previous commit" as a new revision of project 6616 (pull request 115 on
+  `TinyTapeout/tinytapeout-gf-26c`), and since 6 Dec 2026 the shuttle's record of the project,
+  `projects/tt_um_metastability_characterizer/commit_id.json`, names cd91b39. The earlier revisions were 22956c2
+  (pull request 52, the old controller), e449093 (pull request 65, the bank with its first capture driver) and 02c3891
+  (pull request 74, the layout of 26 Nov). The tile stays on the analog 1x2 template with `analog_pins: 1`, as the
+  shuttle's record of the project (`"analog": true`) has it. Text of `docs/info.md` changed after the shuttle closed
+  reaches the shuttle's datasheet only through a documentation-only pull request to the shuttle repository.
 - **Wiring on the latch nodes.** If tau nearer the schematic's is wanted, `mq` and `mqb` of each NAND
   flip-flop need a direct connection between neighbouring cells instead of a channel track. The router has
   no such case.
